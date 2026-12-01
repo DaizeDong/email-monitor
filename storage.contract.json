@@ -389,7 +389,7 @@
       "artifact_id": "task_overrides",
       "path_pattern": "automation/tasks.local.json",
       "purpose": "Machine choices for the tasks declared in automation/tasks.json: enabled state, trigger, console category.",
-      "schema": "background-task-core docs/skill-tasks.md companion override, schemaVersion 1.",
+      "schema": "background-task-core skills/automation-management/reference/task-creation.md companion override, schemaVersion 1.",
       "producer": "Companion maintainer.",
       "consumer_or_final_deliverable": "background-task-core install-skill.",
       "rebuild_or_restore": "Restore the selected private revision before install-skill runs.",
