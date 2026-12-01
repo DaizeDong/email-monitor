@@ -33,6 +33,7 @@ import em_alert           # noqa: E402
 import em_watch           # noqa: E402
 import em_dates           # noqa: E402
 import em_topic            # noqa: E402
+import em_sweep            # noqa: E402
 import em_retry            # noqa: E402
 import em_actions
 import em_catchup
@@ -222,6 +223,24 @@ def _make_transport(timeout=None, log=None):
     em_runtime.reject_model_overrides(timeout=timeout)
     def _call(prompt):
         r = llmcall.call(prompt, schema=TOPIC_SCHEMA, mode="judge", log=log)
+        if not r:
+            raise RuntimeError(getattr(r, "error", None) or "installed llmcall returned no usable result")
+        return r.data
+    return _call
+
+
+SENDER_SCHEMA = {
+    "type": "object",
+    "properties": {"verdict": {"type": "string", "enum": ["label", "none", "mixed"]},
+                   "label": {"type": "string"}},
+    "required": ["verdict", "label"],
+}
+
+
+def _make_sender_transport(log=None):
+    """The same llmcall judge tier as `_make_transport`, with the sender verdict's wire format."""
+    def _call(prompt):
+        r = llmcall.call(prompt, schema=SENDER_SCHEMA, mode="judge", log=log)
         if not r:
             raise RuntimeError(getattr(r, "error", None) or "installed llmcall returned no usable result")
         return r.data
@@ -771,6 +790,17 @@ def process_account(acct, rules, reminder, db, resolve_cred, state_dir, dry, age
             log("ACCOUNT %s: backlog catch-up %s, %d alert(s) %s" % (
                 slug, backlog["status"], backlog.get("members", 0),
                 json.dumps(backlog.get("levels", {}), sort_keys=True)))
+        if topic_enabled and not _past(deadline):
+            # Whatever the forward pass could not settle: judge each remaining sender once and
+            # remember it (em_sweep). A sweep problem never fails the tick, but it is logged.
+            try:
+                sweep_cfg = em_topic.load_config(slug, log=log, config_dir=runtime.get("config_dir"))
+                if sweep_cfg is not None:
+                    em_sweep.run(user, password, slug, sweep_cfg, runtime["config_dir"],
+                                 _make_sender_transport(log=log), _make_transport(log=log), log,
+                                 past=lambda: _past(deadline))
+            except Exception as error:
+                log("ACCOUNT %s: sweep failed: %s: %s" % (slug, type(error).__name__, error))
         # A backlog alert still inside its hold window is waiting on purpose, so it does not make
         # the account incomplete (and the tick's exit code nonzero). It stays pending and undelivered
         # and is reported as held, with the time its catch-up is due. Every other open row counts,

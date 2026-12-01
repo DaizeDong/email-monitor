@@ -105,14 +105,24 @@ from `registry.json`**, not by any shorter nickname: `load_config` does a plain 
 tick records configuration failures; its result retains pending topic work until the settings can
 be loaded. A configured label still needs a matching delivery receipt before its action is complete.
 
-## Backfill mail that predates the sender map
+## Sweep: what the forward pass could not settle
 
-The tick labels forward from its UID watermark, so mail a mapped sender delivered before topic
-labeling went live stays unlabeled. After enabling the capability or adding sender-map entries, run
-`em_backfill.py --account <slug> --user <address>` to see what the deterministic pre-gate would add,
-then repeat with `--commit` to write (`--only-label <label>` for a cautious first pass). It applies
-SOURCE labels only, never calls a model, never removes a label or archives, and skips mail that
-already carries the label, so a rerun is a no-op.
+The tick labels forward from its UID watermark, so everything it left unlabeled stays that way:
+an `unsure` verdict, a sender it had never met, all mail from before topic labeling went live.
+`em_sweep.py` runs at the end of each tick and drains that backlog one SENDER at a time:
+
+- **label**: one allowed sub-label fits all of the sender's mail. It is added to every unlabeled
+  message from the address and remembered, so later mail from it is a deterministic pre-gate hit.
+- **mixed**: the address serves several topics. Remembered; its unlabeled mail is judged message
+  by message through `judge`, each message once.
+- **none**: nothing fits. Remembered, so the sender is never asked about again.
+
+Memory is `rules/sender_learned.json` in the private companion, per account (the allowed set
+differs by account). `load_config` merges its `label` entries under the hand-written sender map,
+which always wins. A pass asks the model about at most six senders and twelve messages, runs again
+next tick while work remains, and pauses six hours after a pass that found none. It is add-only
+and idempotent: the search excludes anything that already carries a topic label, so it keeps no
+receipts. Parent and type labels (`Accounts`, `Life/Receipt`) are never learned per sender.
 
 ## Verify bulk changes by message identity
 

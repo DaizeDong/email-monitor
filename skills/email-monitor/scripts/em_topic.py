@@ -242,6 +242,53 @@ def judge(msg, taxonomy, sender_map, allowed_labels, call=None, log=None,
     return _verdict("unsure", [], dropped, "no proposed label survived verification")
 
 
+SENDER_PROMPT = """You decide what ONE email sender is, for topic labeling. From and subjects only, never a body.
+
+STANDARD (the only standard; do not invent labels or reinterpret these):
+%(taxonomy)s
+
+ALLOWED LABELS (copy byte for byte; anything else is discarded):
+%(allowed)s
+
+SENDER: %(sender)s   (From: %(frm)s)
+SUBJECTS of its mail (up to %(n)d):
+%(subjects)s
+
+Reply JSON only: {"verdict": "label" | "none" | "mixed", "label": "<one allowed label, or empty>"}
+- label: ONE allowed label fits every message this sender sends, judged by who the sender is
+  (the standard's source rule, marketing included). Prefer the specific sub-label to a parent.
+- mixed: the same address serves several topics, so each message must be judged on its own.
+- none: no allowed label fits, or the evidence is thin. A missing label costs nothing; a wrong one is the defect.
+"""
+
+
+def judge_sender(sender, frm, subjects, taxonomy, allowed_labels, type_labels, call, log=None):
+    """One verdict for a whole sender: label, mixed, none, or failed (the call itself broke).
+
+    The evidence for a label is the address, exactly as for a map hit, so it needs no quoted span.
+    Parent and type labels are never settled by sender: they come back as none.
+    """
+    prompt = SENDER_PROMPT % {
+        "taxonomy": taxonomy or "(no taxonomy configured)",
+        "allowed": "\n".join("- %s" % l for l in allowed_labels), "sender": sender, "frm": frm,
+        "n": len(subjects), "subjects": "\n".join("- %s" % s for s in subjects)}
+    try:
+        reply = call(prompt=prompt)
+    except Exception as exc:
+        if log:
+            log("sender judge transport failed: %s" % exc)
+        return {"state": "failed"}
+    if not isinstance(reply, dict) or reply.get("verdict") not in ("label", "none", "mixed"):
+        return {"state": "failed"}
+    if reply["verdict"] == "label":
+        label = reply.get("label")
+        if (label in allowed_labels and "/" in label and label.casefold() not in
+                {t.casefold() for t in type_labels}):
+            return {"state": "label", "label": label}
+        return {"state": "none"}
+    return {"state": reply["verdict"]}
+
+
 import json
 import os
 
@@ -278,6 +325,15 @@ def load_config(account_slug, log=None, config_dir=None):
     allowed = labels.get(account_slug)
     if not allowed:
         return None
+    # What the sweep has learned about this account's senders. The hand-written map always wins.
+    try:
+        learned = json.load(open(os.path.join(base, "sender_learned.json"), encoding="utf-8"))
+        learned = {a: v["label"] for a, v in (((learned.get("accounts") or {}).get(account_slug) or {})
+                                              .get("senders") or {}).items()
+                   if v.get("v") == "label" and v.get("label") in allowed}
+    except (OSError, ValueError, KeyError, AttributeError):
+        learned = {}
+    sender_map = {**sender_map, "by_address": {**learned, **(sender_map.get("by_address") or {})}}
     type_labels = labels.get("_type_labels")
     if type_labels is None:
         type_labels = list(TYPE_LABELS)

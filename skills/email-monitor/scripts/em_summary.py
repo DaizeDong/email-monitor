@@ -48,6 +48,14 @@ def _past(value):
     return when.tzinfo is not None and when <= datetime.datetime.now(timezone.utc)
 
 
+def _older_than(value, hours):
+    try:
+        when = datetime.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return when.tzinfo is not None and when <= datetime.datetime.now(timezone.utc) - timedelta(hours=hours)
+
+
 def next_summary_utc(local_time="08:00", now=None):
     """The next summary slot strictly after `now` at local_time NY, as UTC RFC3339 (DST-correct).
 
@@ -224,6 +232,14 @@ def _locked_main(a, report, cfg, companion, storage):
                     raise ValueError("invalid summary step status")
                 if step["status"] == "completed" and em_actions.receipt_status(step["receipt"], step["key"], step["adapter"]) != "confirmed":
                     raise ValueError("summary completion is missing its receipt")
+        # The alert step has no source of truth to reconcile against, so a send whose receipt never
+        # arrived would stay uncertain forever and hold every later summary behind it. After a day
+        # the run is dropped; the still-open daily-summary event then starts a fresh run below,
+        # with a current summary instead of the stale one.
+        for run_key, run in list(runs.items()):
+            alert = next((s for s in run["steps"] if s["adapter"] == "alert"), None)
+            if alert and alert["status"] != "completed" and _older_than(run.get("scheduled_at"), hours=24):
+                del runs[run_key]
         due = em_pool.due(a.reminder, storage["db"], python=runtime['python'])
         for item in due.get("items", []):
             if (item.get("ext") or {}).get("x_email_monitor_kind") != "daily-summary":
