@@ -7,10 +7,11 @@ description: "Auto-monitor Gmail: classify new mail by importance, alert importa
 
 email-monitor adds incremental watch, classification, draft orchestration and archive/summary
 hooks to the Gmail IMAP toolchain and Discord relay. The optional schedule-reminder base supplies
-the shared task pool. Replies require user review and manual sending. Design rationale:
-[PHILOSOPHY.md](../../PHILOSOPHY.md).
+the shared task pool. It owns only the seam: mail access, the pool and notifications stay with
+the services that already own them, so there is no second task store, scheduler or notifier.
+Replies require user review and manual sending.
 
-## When to use / when to stop
+## When to Use and When to Stop
 
 - **Use** for: monitoring Gmail inboxes, triaging new mail by importance, alerting on important ones,
   archiving noise, drafting concise replies for review, tracking the resulting tasks, daily digests.
@@ -18,9 +19,11 @@ the shared task pool. Replies require user review and manual sending. Design rat
   tool directly. Generic reminders unrelated to mail -> `schedule-reminder`. Sending mail -> the user,
   in Gmail, by hand (this skill only drafts).
 
-## Hard rules (never violate)
+## Hard Rules (Never Violate)
 
 1. **Never auto-send.** Replies land as Gmail drafts (`create_draft`) only; the user clicks Send.
+   A classification error must never send mail in the user's name: drafting is reversible, sending
+   is not. The SMTP send path is never imported into this loop.
 2. **The pool is the schedule-reminder base.** Only `reminder.py <verb>` via subprocess with JSON responses; never
    read its `.db`, build SQL, or import internals. ext keys are namespaced `x_email_monitor_*`.
 3. **Incremental correctness = UID + UIDVALIDITY.** Never sequence numbers, never `SEARCH SINCE`.
@@ -29,7 +32,7 @@ the shared task pool. Replies require user review and manual sending. Design rat
 4. **Choose model routing before reading mail.** Default agent classification sends sender, subject
    and up to 12,000 body characters through installed llmcall; its current policy may use external
    providers. Model routing, timeout and fallback are configured in llmcall; obsolete local
-   overrides are rejected (see `CONFIG.md`). `runtime.local_only=true` requires `classifier.mode="heuristic"` and topic models off;
+   overrides are rejected (see `reference/configuration.md`). `runtime.local_only=true` requires `classifier.mode="heuristic"` and topic models off;
    agent/topic modes fail because llmcall supplies no enforceable local-transport proof. This model
    constraint does not disable IMAP or configured notifications. Discord gets a redacted gist.
    The public repo stores no runtime DATA; keep it versioned in a PRIVATE companion.
@@ -38,9 +41,13 @@ the shared task pool. Replies require user review and manual sending. Design rat
    Use `em_draft_lint.py --config <registry.json>`; Chinese and Unicode are allowed by zh/any,
    en retains ASCII constraints, and no-auto-send checks always apply.
 6. **Heartbeat, not a bare IDLE daemon.** One short OS task per tick (`EmailMonitorTick`); IDLE is an
-   optional accelerant only, always backed by the reconciliation heartbeat.
+   optional accelerant only, always backed by the reconciliation heartbeat, because a bare IDLE
+   socket can stall silently and miss mail.
+7. **Programs judge, models do not self-grade.** Draft compliance, deduplication, deadline time
+   zones and watermark math are checked by deterministic code. Those checks do not measure live
+   classification quality or delivery readiness.
 
-## Workflow (thin, load the named reference shard only for the step you are on)
+## Workflow (Load Only the Reference for the Current Step)
 
 Before creating a reminder, compare its obligation with existing records across sources.
 The pool adapter preserves account-scoped message identity and returns an existing result on
@@ -69,20 +76,20 @@ in absolute dates; `em_duenorm.py` resolves relative English phrases against the
 Without the base, watch, classification and configured mail actions continue, while pool tracking
 and daily summaries are skipped. Missing schedule-reminder does not fail preflight.
 
-## Config lives in a private companion repo
+## Config Lives in a Private Companion Repo
 
 Account topology, classification rules, the VIP/kill lists, draft templates, and the controlled
 project vocabulary are all externalized to a PRIVATE `email-monitor-config` Git repo, along
 with versioned runtime state, pending payloads, receipts and logs (Mode B keeps credentials separate
-in a vault). Relative storage paths resolve from that companion; there is no public-tool fallback. See
-[CONFIG.md](../../CONFIG.md) for discovery, initialization and the registry schema, and
-[DATA.md](../../DATA.md) for preservation and retention.
+in a vault). Relative storage paths resolve from that companion; there is no public-tool fallback.
+Load `reference/configuration.md` when initializing, switching, editing or diagnosing that
+configuration. The companion's layout and retention are declared in `storage.contract.json`.
 
 Topic labeling uses the private taxonomy, sender map and allowed-label set
 (`rules/taxonomy.md`, `rules/sender_map.json`, `rules/labels.json`). These are DATA governed by the
 same boundary. The public skill supplies the evidence-gated, add-only method.
 
-## Progressive loading
+## Progressive Loading
 
 This `SKILL.md` is the only always-loaded file. Read one `reference/<shard>.md` at a time, for the step
 you are executing. Never load the whole `reference/` directory at once.

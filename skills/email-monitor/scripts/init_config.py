@@ -7,7 +7,7 @@ repo. This script stamps an empty, conformant skeleton of that companion repo. I
 template-driven and deterministic: re-running with the same --out produces byte-identical files
 (E4). It NEVER writes a real secret and NEVER echoes one.
 
-Discovery convention the skill uses (also CONFIG.md, E2). The config dir resolves, first hit wins:
+Discovery convention the skill uses (also reference/configuration.md). The config dir resolves, first hit wins:
   1. Existing EMAIL_MONITOR_DATA_DIR (data child selects parent)
   2. $EMAIL_MONITOR_CONFIG          (recommended; location-independent)
   3. Sibling email-monitor-config
@@ -27,7 +27,7 @@ import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "email-monitor" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from em_lint_rules import draft_config
 import em_runtime
 
@@ -67,7 +67,7 @@ REGISTRY = {
         "local_time": "08:00",
         "tz": "America/New_York",
     },
-    # off by default (CONFIG.md): an uninitialised machine must stay inert until the
+    # off by default (reference/configuration.md): an uninitialised machine must stay inert until the
     # operator has actually populated rules/taxonomy.md + sender_map.json + labels.json.
     "topic_labeling": {"enabled": False},
 }
@@ -113,7 +113,7 @@ EM_PRIMARY_APP_PW=<gmail-app-password-or-leave-blank-and-use-the-vault>
 
 CLASSIFICATION_YAML = """\
 # classification.yaml -- global L0/L1 classification defaults (committed, no PII).
-# Personal overrides go in _personal_layer.json; apply.py merges -> merged.json.
+# Personal overrides go in _personal_layer.json; merged.json is maintained by hand from both layers.
 # Version both files in the PRIVATE companion, never in the public skill repository.
 priorities: [URGENT, ACTION, FYI, NOISE]
 l0_rules:
@@ -152,14 +152,14 @@ PERSONAL_LAYER_TEMPLATE = """\
 }
 """
 
-# The three files topic_labeling.enabled: true reads (CONFIG.md, "Topic labeling"). All three
+# The three files topic_labeling.enabled: true reads (reference/configuration.md, "Topic Labeling Files"). All three
 # are versioned in the PRIVATE companion: this is a skeleton to fill in. Content is
 # synthetic (example.com) on purpose -- the operator's real labels, senders and mailing lists
 # are private data and never belong in this public skill repo, only in the private companion.
 TAXONOMY_MD = """\
 # taxonomy.md -- the topic labeling standard (versioned in the PRIVATE companion).
 #
-# This is prose, fed VERBATIM to the model as the only standard it may reason from (CONFIG.md).
+# This is prose, fed VERBATIM to the model as the only standard it may reason from (reference/configuration.md).
 # Write one short paragraph per label: what it means, and what it explicitly does NOT mean, so
 # the model has something falsifiable to check a candidate label against instead of guessing.
 # Every proposed label must also carry a verbatim evidence span from the message's own From or
@@ -287,7 +287,7 @@ def main():
     print("  3) Copy rules/_personal_layer.json.template -> _personal_layer.json, fill VIPs.")
     print("     Version rules, templates and runtime DATA only in the PRIVATE companion.")
     print("  4) export %s=%s   (or use the default path)" % (env_var(), out))
-    print("  5) python scripts/verify_config.py   # doctor: confirms the config is ready")
+    print("  5) python skills/email-monitor/scripts/verify_config.py   # doctor: confirms the config is ready")
     print("  6) Optional, topic labeling: fill in rules/taxonomy.md, rules/sender_map.json and")
     print("     rules/labels.json, then flip registry.json's topic_labeling.enabled to true.")
     return 0

@@ -97,12 +97,22 @@ membership separately; a successful STORE response is insufficient.
 ## Configuration lives elsewhere
 
 `rules/taxonomy.md` (the only judgement standard), `rules/sender_map.json`, and `rules/labels.json`
-are versioned DATA and live only in the PRIVATE companion config. Pending topic headers
+are versioned DATA and live only in the PRIVATE companion config; their schema is in
+[configuration.md](configuration.md). Pending topic headers
 and delivery receipts belong in that companion's action state as well. `labels.json` is keyed by the **account slug
 from `registry.json`**, not by any shorter nickname: `load_config` does a plain lookup and returns
 `None` on a miss, which makes the whole capability inert while the flag still reads enabled. The
 tick records configuration failures; its result retains pending topic work until the settings can
 be loaded. A configured label still needs a matching delivery receipt before its action is complete.
+
+## Backfill mail that predates the sender map
+
+The tick labels forward from its UID watermark, so mail a mapped sender delivered before topic
+labeling went live stays unlabeled. After enabling the capability or adding sender-map entries, run
+`em_backfill.py --account <slug> --user <address>` to see what the deterministic pre-gate would add,
+then repeat with `--commit` to write (`--only-label <label>` for a cautious first pass). It applies
+SOURCE labels only, never calls a model, never removes a label or archives, and skips mail that
+already carries the label, so a rerun is a no-op.
 
 ## Verify bulk changes by message identity
 

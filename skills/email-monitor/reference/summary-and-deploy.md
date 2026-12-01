@@ -31,7 +31,7 @@ The task is declared in the repository's `automation/tasks.json` and installed b
 tool that reads that manifest; this repository ships no installer. The declaration runs
 `em_tick.py --config ${COMPANION_ROOT}/registry.json --resolve-cred ${COMPANION_ROOT}/scripts/resolve-cred.ps1`
 under `pythonw.exe` from the skill's scripts directory, with `${COMPANION_ROOT}` written as
-`%EMAIL_MONITOR_CONFIG%`, so no machine path is registered. Run `scripts/verify_config.py` against
+`%EMAIL_MONITOR_CONFIG%`, so no machine path is registered. Run `verify_config.py` against
 the companion before installing; the tick's own preflight refuses an unready configuration.
 
 The task repeats every 5 minutes, with no repetition duration, `IgnoreNew` and battery operation
@@ -63,7 +63,7 @@ tree or Git metadata are refused with no source-tree fallback. Repository visibi
 at runtime; commit-time gates enforce the data boundary.
 Keep cursors, action and summary ledgers, unresolved payloads, receipts and logs under version
 control in that companion. Mode B credentials remain separate in a vault; the registry keeps their
-`cv://` references. See the repository's `CONFIG.md` for initialization, discovery and runtime settings.
+`cv://` references. See [configuration.md](configuration.md) for initialization, discovery and runtime settings.
 
 ## Verification before unattended use
 

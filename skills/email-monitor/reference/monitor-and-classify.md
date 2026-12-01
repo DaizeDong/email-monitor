@@ -36,7 +36,7 @@ policy chooses the provider, model, timeout and fallback. That transport may be 
 This is a text judgment call; the word "agent" in the classifier setting does not promise an
 on-device model or a tool-using agent. The result supplies priority, semantic label, a short Chinese
 gist and any extracted due date. Calls use `mode="judge"`. Remove obsolete local policy
-overrides as described in `CONFIG.md`; the API, CLI and registry report migration errors.
+overrides as described in [configuration.md](configuration.md); the API, CLI and registry report migration errors.
 
 With `classifier.mode="heuristic"`, or when the agent returns no valid verdict, `em_classify.py`
 uses deterministic rules and scoring. VIP and sender rules, urgent keywords and bulk-mail signals

@@ -17,7 +17,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "email-monitor" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import em_runtime
 from em_lint_rules import LINE_CAPS, draft_config
 
