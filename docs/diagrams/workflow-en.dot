@@ -1,5 +1,5 @@
 // Public workflow documentation. Contains no runtime mail or account data.
-// Render both languages: python docs/diagrams/render.py
+// Render: python <skill-smith>/tools/render_diagrams.py <this repo>
 digraph workflow {
   graph [rankdir=LR, bgcolor="white", pad="0.16", nodesep="0.30", ranksep="0.32", fontname="Arial", splines=polyline];
   node [shape=box, style="rounded,filled", fontname="Arial", fontsize=16, fontcolor="#0f172a", penwidth=1.6, margin="0.16,0.12"];
