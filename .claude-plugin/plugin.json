@@ -1,6 +1,6 @@
 {
   "name": "email-monitor",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Unattended Gmail triage: incremental read-only IMAP watch, importance classification, redacted alerts, optional topic labels and task tracking, review-only reply drafts.",
   "author": {
     "name": "DaizeDong"
