@@ -148,6 +148,12 @@ previous sample. A clean source sample alone does not validate the destination.
 
 ## Audit the decisions the kernel made
 
+`em_quality_review.py --account <slug> --user <address> [--json <private-path>]` samples applied
+labels and reports only findings it can support with a quoted taxonomy clause. It never changes
+labels and runs only when `quality_review.enabled` is set (or with `--force`). To mirror the sender
+map in Gmail itself, `em_filters.py --sender-map <path> --out <private-path>` compiles it to filter
+XML for a separately reviewed import.
+
 Exclude self-sent messages from this review. Thread-level operations can attach topic labels
 to outgoing replies, so the presence of a label does not establish that the incoming-mail
 kernel assigned it. Keep the audit population aligned with the component being evaluated.
