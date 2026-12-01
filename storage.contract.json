@@ -742,32 +742,6 @@
       }
     },
     {
-      "artifact_id": "legacy_registry_before_allmail",
-      "path_pattern": "registry.json.bak-before-allmail",
-      "purpose": "Historical private configuration snapshot.",
-      "schema": "Private registry schema_version 1.",
-      "producer": "Historical companion configuration maintainer.",
-      "consumer_or_final_deliverable": "Unique recovery-input and unresolved historical-action interpretation review.",
-      "rebuild_or_restore": "Extract any selected unique recovery inputs from exact private history before retirement; never restore obsolete configuration wholesale.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "No new writes. Preserve unique useful code, required observations, selected results and unresolved correction or rollback inputs in their current owning families. Clear consumers and recovery dependencies and prove writer inactivity before separately approved retirement. Classification does not establish completion or authorize deletion or mailbox replay."
-      }
-    },
-    {
-      "artifact_id": "legacy_registry_chain",
-      "path_pattern": "registry.json.bak-chain",
-      "purpose": "Historical private configuration snapshot.",
-      "schema": "Private registry schema_version 1.",
-      "producer": "Historical companion configuration maintainer.",
-      "consumer_or_final_deliverable": "Unique recovery-input and unresolved historical-action interpretation review.",
-      "rebuild_or_restore": "Extract any selected unique recovery inputs from exact private history before retirement; never restore obsolete configuration wholesale.",
-      "retention_rule": {
-        "class": "retired",
-        "rule": "No new writes. Preserve unique useful code, required observations, selected results and unresolved correction or rollback inputs in their current owning families. Clear consumers and recovery dependencies and prove writer inactivity before separately approved retirement. Classification does not establish completion or authorize deletion or mailbox replay."
-      }
-    },
-    {
       "artifact_id": "historical_label_name_validator",
       "path_pattern": "scripts/check_label_names.py",
       "purpose": "Installed private label validator backed by an independent historical mailbox-label snapshot.",
@@ -804,6 +778,19 @@
       "retention_rule": {
         "class": "retired",
         "rule": "No new state writes. Keep until migration documentation and any selected residual-state or recovery dependency are reconciled and writer inactivity is proven. An empty container is not evidence that the former state was reconstructed or permission to remove it. Removal requires a separately approved concrete retirement."
+      }
+    },
+    {
+      "artifact_id": "gmail_imap_header_scanner",
+      "path_pattern": "scripts/gmail-imap-scan.py",
+      "purpose": "Operator-run read-only Gmail IMAP scanner that counts All Mail or dumps per-message headers and labels as JSONL for mailbox analysis.",
+      "schema": "Python CLI: --user, --mode count|headers, --out, --limit; app password only from the GMAIL_APP_PW environment variable.",
+      "producer": "Private companion maintainer.",
+      "consumer_or_final_deliverable": "Manual mailbox inventory and rule-preparation analysis; no main-repo code runs it.",
+      "rebuild_or_restore": "Restore the exact helper from this companion's history; output dumps are private DATA and must be written inside this companion.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep while manual mailbox scans may need it; retire when a main-repo command covers header export."
       }
     }
   ],
