@@ -6,6 +6,7 @@ Incremental inbox triage with reviewable drafts and durable action tracking.
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Languages](https://img.shields.io/badge/Languages-EN%20%2F%20CN-blue?style=flat)](README_CN.md)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v0.2.0-purple?style=flat)](ROADMAP.md)
+[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
 
 [English](README.md) | [中文版](README_CN.md)
 
@@ -180,6 +181,10 @@ Default importance classification runs through llmcall; the heuristic's `needs_l
 trigger a separate heartbeat model call. Reply prose is produced by the calling session, whose
 transport requires its own routing review. Gmail-only IMAP. State/status-change monitoring (read,
 relabel, delete) remains roadmap v0.4.
+
+## Acknowledgements and Citation
+
+Built with [skill-smith](https://github.com/DaizeDong/skill-smith) v0.2.0. The scaffold and conformance checks come from skill-smith (MIT); email-monitor keeps its own [LICENSE](LICENSE). To cite email-monitor, use [CITATION.cff](CITATION.cff) ("Cite this repository" on GitHub).
 
 ## Languages
 

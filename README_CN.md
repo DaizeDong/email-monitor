@@ -6,6 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Languages](https://img.shields.io/badge/Languages-EN%20%2F%20CN-blue?style=flat)](README.md)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v0.2.0-purple?style=flat)](ROADMAP.md)
+[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
 
 [English](README.md) | [中文版](README_CN.md)
 
@@ -162,6 +163,10 @@ email-monitor 还可以给新邮件附加主题标签 -- 判断邮件"是关于�
 默认的重要性分类通过 llmcall 执行；启发式结果里的 `needs_l2` 不会触发额外的心跳模型调用。
 回复文案由调用会话起草，须单独确认该会话的模型路由。仅支持 Gmail IMAP，
 状态变更监控（已读、改标签、删除）仍在 roadmap v0.4 中。
+
+## 致谢与引用
+
+本仓库用 [skill-smith](https://github.com/DaizeDong/skill-smith) v0.2.0 构建。脚手架和规范检查来自 skill-smith（MIT）；email-monitor 使用自己的 [LICENSE](LICENSE)。引用 email-monitor 请用 [CITATION.cff](CITATION.cff)（GitHub 上的 "Cite this repository"）。
 
 ## 语言
 
