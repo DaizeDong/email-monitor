@@ -2,7 +2,7 @@
 """email-monitor incremental IMAP watcher (stdlib imaplib only).
 
 The monitoring spine = heartbeat + reconciliation, NOT a bare IDLE daemon (avoids the silent-stall
-missed-mail failure, ARCHITECTURE §2.1 / anti-pattern #7). One tick: connect read-only, compute the
+missed-mail failure). One tick: connect read-only, compute the
 new-UID range from a persisted watermark, PEEK headers (never set \\Seen), emit one JSON record per
 new mail, advance the watermark.
 
@@ -12,7 +12,7 @@ Correctness invariants (every one cross-checked >=2 sources):
   - new range = UID (last_uid+1):*  ; cap batch size.
   - UIDVALIDITY changed -> re-baseline last_uid = UIDNEXT-1 (do not backfill the whole mailbox).
   - dedupe anchor = X-GM-MSGID (64-bit, stable across folders/labels).
-  - anchor INBOX (small), not All Mail (anti-pattern #9).
+  - anchor INBOX (small), not All Mail.
   - credential from env GMAIL_APP_PW only; never argv / log / echo.
 
 The pure functions (compute_fetch_range, parse_header_fetch, advance_cursor) are unit-tested with a

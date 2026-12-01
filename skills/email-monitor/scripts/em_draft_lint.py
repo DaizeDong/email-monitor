@@ -2,11 +2,11 @@
 """email-monitor draft linter — CLI entrypoint (thin shim over em_lint_rules).
 
 The deterministic rule engine (signals #4 + #5) lives in em_lint_rules.py, which
-imports only `re` so the self-evolve patch gate can actually patch the rules.
+imports only `re`.
 This file is just the argparse/stdin/stdout CLI wrapper and re-exports the rule
-symbols for backward compatibility (callers/tests still do `em_draft_lint.lint`).
+symbols for backward compatibility (callers still use `em_draft_lint.lint`).
 
-Hard draft rules (ARCHITECTURE 2.5, with explicit registry draft constraints):
+Hard draft rules (with explicit registry draft constraints):
   - body is plain ASCII for draft.language=en (the default)
   - no markdown syntax: # * ` [ ] > _ (heading/bold/code/link/quote markers)
   - no em-dash / en-dash; no curly quotes

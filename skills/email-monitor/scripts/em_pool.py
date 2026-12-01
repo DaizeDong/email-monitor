@@ -3,8 +3,7 @@
 
 email-monitor is the base's designated downstream #2. The personal-affairs memory pool IS the
 schedule-reminder base. This module ONLY shells out to `reminder.py <verb> --json` and parses
-stdout JSON. It NEVER reads the .db, builds SQL, or imports base internals (ARCHITECTURE §2.4,
-anti-patterns #1/#2).
+stdout JSON. It NEVER reads the .db, builds SQL, or imports base internals.
 
 Guarantees enforced here:
   - source message replay returns the retained result without changing it

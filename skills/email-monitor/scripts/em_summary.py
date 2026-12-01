@@ -3,7 +3,7 @@
 
 The base `tick` only emits a trigger line and cannot carry a body (store.py limit). So email-monitor
 reads `due` (read-only) to learn the summary event fired, then THIS worker assembles the plain-text
-digest and ships it via the Discord relay (ARCHITECTURE §2.6, anti-patterns #10/#11). After running it
+digest and ships it via the Discord relay. After running it
 marks today's event done and re-arms tomorrow's event by local-calendar recompute (NOT naive +24h,
 which drifts an hour across DST).
 

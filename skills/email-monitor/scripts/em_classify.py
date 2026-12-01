@@ -2,7 +2,7 @@
 """email-monitor classifier — three-tier hybrid importance pipeline.
 
 Importance == behavioral probability (will this be acted on), not topic. Architecture:
-high-recall cheap gate -> LLM only for the uncertain minority (ARCHITECTURE §2.2).
+high-recall cheap gate -> LLM only for the uncertain minority.
 
   L0  deterministic rules  (zero cost) : VIP -> ACTION; List-Unsubscribe + not-whitelisted ->
        NOISE candidate; thread I already replied to -> ACTION; marketing domain -> NOISE.
