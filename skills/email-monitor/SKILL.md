@@ -21,6 +21,9 @@ Replies require user review and manual sending.
 
 ## Hard Rules (Never Violate)
 
+Each rule's reason and the alternative it rejects are in [PHILOSOPHY.md](../../PHILOSOPHY.md);
+change a rule and its principle together.
+
 1. **Never auto-send.** Replies land as Gmail drafts (`create_draft`) only; the user clicks Send.
    A classification error must never send mail in the user's name: drafting is reversible, sending
    is not. The SMTP send path is never imported into this loop.
