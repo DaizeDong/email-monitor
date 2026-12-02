@@ -5,7 +5,7 @@ type: software
 authors:
   - alias: DaizeDong
 abstract: "Unattended Gmail triage: incremental read-only IMAP watch, importance classification, redacted alerts, optional topic labels and task tracking, review-only reply drafts."
-version: "1.1.0"
+version: "2.0.0"
 date-released: "2026-12-02"
 license: MIT
 repository-code: "https://github.com/DaizeDong/email-monitor"

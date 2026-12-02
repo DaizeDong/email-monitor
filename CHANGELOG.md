@@ -2,6 +2,31 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [2.0.0] - 2026-12-02
+
+### Changed
+
+- Configuration is declared in `config.schema.json`: three documents in the companion's `config/`
+  directory (`settings.json`, `rules.json`, `sender_map.json`), the taxonomy and four reply
+  templates as assets, every default, scope and override in one place. CONFIG.md is generated from
+  it and replaces `skills/email-monitor/reference/configuration.md`.
+- `skills/email-monitor/scripts/config_cli.py` (`where`, `init`, `set`, `unset`, `show`, `doctor`,
+  `migrate`) replaces `init_config.py`; `verify_config.py` now loads through the schema and adds the
+  runtime probes.
+- Entry points take `--config-dir`; `--config <companion>/registry.json` still selects that
+  companion. A tick that cannot load its configuration writes nothing and exits 75.
+- Accounts carry `credential_ref`, `display_name` and their `topic_labels`; `rules/labels.json` is
+  gone. The sweep memory moved to `data/sender_learned.json`.
+- `profile.json` is now `.skill-profile.json`; the README carries the generated badge row.
+
+### Migration
+
+- A companion with a root `registry.json` migrates from schema 0 with
+  `config_cli.py migrate --apply --previous-release v1.1.0`, then a reviewed commit. Keys the schema
+  does not read (`imap_host`, `health_last`, `app_pw_rotated`, `discord`, `daily_summary.tz` and
+  `cron_hook`, `quality_review.sample_per_label`, `pii_denylist`) and every `_note` comment are kept
+  in `docs/retired-config.json`.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
