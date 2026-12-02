@@ -44,7 +44,7 @@
     {
       "artifact_id": "config-settings",
       "path_pattern": "config/settings.json",
-      "purpose": "Mailboxes, classifier, archive, summary, topic labeling, drafting, runtime and storage choices: overrides only, never copies of defaults.",
+      "purpose": "Mailboxes, classifier, archive, summary, topic labeling, drafting, runtime and storage choices; a field left out takes its default.",
       "schema": "config.schema.json#/$defs/settings",
       "producer": "The owner, by hand or through skills/email-monitor/scripts/config_cli.py set, unset, init and migrate.",
       "consumer_or_final_deliverable": "skills/email-monitor/scripts/em_config.py for em_tick.py, em_summary.py, em_catchup.py, em_quality_review.py, em_draft_lint.py and verify_config.py",
@@ -308,7 +308,7 @@
     {
       "artifact_id": "initializer_reference_0",
       "path_pattern": "rules/_personal_layer.json.template",
-      "purpose": "Minimal companion setup instructions or an initializer template.",
+      "purpose": "Setup reference kept in the companion from the retired initializer.",
       "schema": "CONFIG.md and skills/email-monitor/scripts/config_cli.py.",
       "producer": "Companion maintainer.",
       "consumer_or_final_deliverable": "Configuration setup and restoration.",
@@ -321,7 +321,7 @@
     {
       "artifact_id": "initializer_reference_1",
       "path_pattern": "state/SCHEMA.md",
-      "purpose": "Minimal companion setup instructions or an initializer template.",
+      "purpose": "Setup reference kept in the companion from the retired initializer.",
       "schema": "CONFIG.md and skills/email-monitor/scripts/config_cli.py.",
       "producer": "Companion maintainer.",
       "consumer_or_final_deliverable": "Configuration setup and restoration.",
@@ -334,7 +334,7 @@
     {
       "artifact_id": "initializer_reference_2",
       "path_pattern": "state/.gitkeep",
-      "purpose": "Minimal companion setup instructions or an initializer template.",
+      "purpose": "Setup reference kept in the companion from the retired initializer.",
       "schema": "CONFIG.md and skills/email-monitor/scripts/config_cli.py.",
       "producer": "Companion maintainer.",
       "consumer_or_final_deliverable": "Configuration setup and restoration.",
@@ -347,7 +347,7 @@
     {
       "artifact_id": "initializer_reference_3",
       "path_pattern": "secrets/README.md",
-      "purpose": "Minimal companion setup instructions or an initializer template.",
+      "purpose": "Setup reference kept in the companion from the retired initializer.",
       "schema": "CONFIG.md and skills/email-monitor/scripts/config_cli.py.",
       "producer": "Companion maintainer.",
       "consumer_or_final_deliverable": "Configuration setup and restoration.",
@@ -360,7 +360,7 @@
     {
       "artifact_id": "initializer_reference_4",
       "path_pattern": "secrets/.gitkeep",
-      "purpose": "Minimal companion setup instructions or an initializer template.",
+      "purpose": "Setup reference kept in the companion from the retired initializer.",
       "schema": "CONFIG.md and skills/email-monitor/scripts/config_cli.py.",
       "producer": "Companion maintainer.",
       "consumer_or_final_deliverable": "Configuration setup and restoration.",
@@ -373,7 +373,7 @@
     {
       "artifact_id": "initializer_reference_5",
       "path_pattern": "secrets/_accounts.env.template",
-      "purpose": "Minimal companion setup instructions or an initializer template.",
+      "purpose": "Setup reference kept in the companion from the retired initializer.",
       "schema": "CONFIG.md and skills/email-monitor/scripts/config_cli.py.",
       "producer": "Companion maintainer.",
       "consumer_or_final_deliverable": "Configuration setup and restoration.",
@@ -544,10 +544,10 @@
     {
       "artifact_id": "initializer_classification_yaml",
       "path_pattern": "rules/classification.yaml",
-      "purpose": "Initializer rule defaults; they are not the effective runtime merged rules.",
+      "purpose": "Rule source layer kept by the owner; config/rules.json, not this file, is what the tick reads.",
       "schema": "skills/email-monitor/scripts/config_cli.py default rule templates.",
-      "producer": "Source initializer.",
-      "consumer_or_final_deliverable": "Initial configuration review only.",
+      "producer": "Companion maintainer (first written as starter content by the retired initializer).",
+      "consumer_or_final_deliverable": "The owner, when preparing config/rules.json.",
       "rebuild_or_restore": "Regenerate defaults from the matching initializer; preserve any privately edited layer before replacing it.",
       "retention_rule": {
         "class": "rebuildable",
@@ -557,10 +557,10 @@
     {
       "artifact_id": "initializer_project_vocab_yaml",
       "path_pattern": "rules/project_vocab.yaml",
-      "purpose": "Initializer rule defaults; they are not the effective runtime merged rules.",
+      "purpose": "Rule source layer kept by the owner; config/rules.json, not this file, is what the tick reads.",
       "schema": "skills/email-monitor/scripts/config_cli.py default rule templates.",
-      "producer": "Source initializer.",
-      "consumer_or_final_deliverable": "Initial configuration review only.",
+      "producer": "Companion maintainer (first written as starter content by the retired initializer).",
+      "consumer_or_final_deliverable": "The owner, when preparing config/rules.json.",
       "rebuild_or_restore": "Regenerate defaults from the matching initializer; preserve any privately edited layer before replacing it.",
       "retention_rule": {
         "class": "rebuildable",
@@ -570,10 +570,10 @@
     {
       "artifact_id": "initializer_kill_list_txt",
       "path_pattern": "rules/kill_list.txt",
-      "purpose": "Initializer rule defaults; they are not the effective runtime merged rules.",
+      "purpose": "Rule source layer kept by the owner; config/rules.json, not this file, is what the tick reads.",
       "schema": "skills/email-monitor/scripts/config_cli.py default rule templates.",
-      "producer": "Source initializer.",
-      "consumer_or_final_deliverable": "Initial configuration review only.",
+      "producer": "Companion maintainer (first written as starter content by the retired initializer).",
+      "consumer_or_final_deliverable": "The owner, when preparing config/rules.json.",
       "rebuild_or_restore": "Regenerate defaults from the matching initializer; preserve any privately edited layer before replacing it.",
       "retention_rule": {
         "class": "rebuildable",
@@ -869,6 +869,58 @@
       "retention_rule": {
         "class": "core",
         "rule": "Keep while manual mailbox scans may need it; retire when a main-repo command covers header export."
+      }
+    },
+    {
+      "artifact_id": "primary_filters",
+      "path_pattern": "rules/primary_filters.json",
+      "purpose": "Gmail filter definitions per account that keep chosen senders in the Primary tab.",
+      "schema": "JSON object: account slug to a list of {name, query, category}",
+      "producer": "Companion maintainer.",
+      "consumer_or_final_deliverable": "scripts/gmail_filters.py in this companion",
+      "rebuild_or_restore": "Restore from companion history and reapply with scripts/gmail_filters.py.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep while the filters it defines are installed in Gmail."
+      }
+    },
+    {
+      "artifact_id": "gmail_filters_tool",
+      "path_pattern": "scripts/gmail_filters.py",
+      "purpose": "Operator-run browser tool that installs the Primary-tab filters from rules/primary_filters.json.",
+      "schema": "Python script; reads config/settings.json accounts for the mailbox address",
+      "producer": "Companion maintainer.",
+      "consumer_or_final_deliverable": "The owner, when filters change",
+      "rebuild_or_restore": "Restore from companion history.",
+      "retention_rule": {
+        "class": "core",
+        "rule": "Keep while rules/primary_filters.json is in use."
+      }
+    },
+    {
+      "artifact_id": "writer_lock",
+      "path_pattern": "data/state/.writer.lock",
+      "purpose": "One-writer lock of the state directory: byte 0 is locked by the running writer, the rest names its role, pid and start time.",
+      "schema": "skills/email-monitor/scripts/em_runtime.py writer_lock",
+      "producer": "em_tick.py, em_summary.py, em_catchup.py and em_watch.py while they run",
+      "consumer_or_final_deliverable": "The next writer, which refuses while the byte is locked",
+      "rebuild_or_restore": "Never restored; the operating system releases it when the holder exits and the next writer recreates it.",
+      "retention_rule": {
+        "class": "rebuildable",
+        "rule": "Ignored by Git; delete only while no writer runs."
+      }
+    },
+    {
+      "artifact_id": "operator_tool_logs",
+      "path_pattern": "data/gf_*.log",
+      "purpose": "Run logs of the companion's Gmail filter tool.",
+      "schema": "Plain text log lines",
+      "producer": "scripts/gmail_filters.py",
+      "consumer_or_final_deliverable": "The owner, when a filter run needs diagnosis",
+      "rebuild_or_restore": "Not restored; the next run writes a new one.",
+      "retention_rule": {
+        "class": "rebuildable",
+        "rule": "Ignored by Git; delete once no diagnosis depends on it."
       }
     }
   ],
