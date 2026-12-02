@@ -198,6 +198,7 @@ Resolved only inside a run, first present source first; never printed.
 | `EMAIL_MONITOR_RESOLVE_CRED` | string | Credential resolver for em_quality_review.py when --resolve-cred is not passed. |
 | `CLAUDE_MACHINE_ROLE` | string | primary or secondary; a secondary machine refuses to run the tick, so mail cursors and alerts advance on one machine only. |
 | `CLAUDE_MACHINE_ID` | string | Name of this machine in the refusal message on a secondary machine. |
+| `GMAIL_QUERY` | string | Gmail search query gmail-imap-label.py labels when --query is not passed. |
 <!-- /generated:config-env -->
 
 ## Versions

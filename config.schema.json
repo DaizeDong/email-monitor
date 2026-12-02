@@ -44,7 +44,8 @@
       "EMAIL_MONITOR_REMINDER_CLI": {"type": "string", "description": "Path of the schedule-reminder CLI that owns the task pool; defaults to the sibling schedule-reminder checkout."},
       "EMAIL_MONITOR_RESOLVE_CRED": {"type": "string", "description": "Credential resolver for em_quality_review.py when --resolve-cred is not passed."},
       "CLAUDE_MACHINE_ROLE": {"type": "string", "description": "primary or secondary; a secondary machine refuses to run the tick, so mail cursors and alerts advance on one machine only."},
-      "CLAUDE_MACHINE_ID": {"type": "string", "description": "Name of this machine in the refusal message on a secondary machine."}
+      "CLAUDE_MACHINE_ID": {"type": "string", "description": "Name of this machine in the refusal message on a secondary machine."},
+      "GMAIL_QUERY": {"type": "string", "description": "Gmail search query gmail-imap-label.py labels when --query is not passed."}
     },
     "checks": ["skills/email-monitor/scripts/em_config_checks.py:check_view"],
     "commands": {"cli": "skills/email-monitor/scripts/config_cli.py"}
