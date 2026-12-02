@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [1.1.0] - 2026-12-02
+
+### Added
+- `em_sweep.py` settles the unlabeled topic backlog one sender at a time during the heartbeat and remembers each verdict in the companion's `rules/sender_learned.json`, so mail that predates topic labeling, unknown senders and `unsure` leftovers get labeled without a manual pass. The hand-written sender map always wins over learned verdicts.
+- PHILOSOPHY.md states the reason and rejected alternative behind each hard rule; DATA.md covers initializing, keeping, moving and restoring the private companion; ROADMAP.md lists open public work; README_CN.md is a short Chinese card.
+
+### Changed
+- The daily summary no longer stalls behind a send whose receipt never arrived: after a day the run is dropped and the open summary event starts a fresh one.
+
+### Removed
+- `em_backfill.py`; the sweep replaces it.
+
 ## [1.0.0] - 2026-12-01
 
 Changes since `91e51d6`; earlier history is in git.
