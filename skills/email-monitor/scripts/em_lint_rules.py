@@ -80,7 +80,7 @@ def split_sentences(text):
 def draft_config(config=None):
     """Validate selected draft constraints; missing identity raises ValueError.
 
-    Pass a draft object or a registry containing one. There is no implicit signature.
+    Pass the settings /draft object, or a mapping that contains it under "draft". There is no implicit signature.
     """
     if config is None:
         raise ValueError("draft.signature is required; select a draft configuration")

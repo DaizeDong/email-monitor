@@ -29,10 +29,13 @@ The heartbeat's `--dry` does not start a summary worker at all. Neither result p
 
 The task is declared in the repository's `automation/tasks.json` and installed by a registration
 tool that reads that manifest; this repository ships no installer. The declaration runs
-`em_tick.py --config ${COMPANION_ROOT}/registry.json --resolve-cred ${COMPANION_ROOT}/scripts/resolve-cred.ps1`
+`em_tick.py --config-dir ${COMPANION_ROOT} --resolve-cred ${COMPANION_ROOT}/scripts/resolve-cred.ps1`
 under `pythonw.exe` from the skill's scripts directory, with `${COMPANION_ROOT}` written as
-`%EMAIL_MONITOR_CONFIG%`, so no machine path is registered. Run `verify_config.py` against
-the companion before installing; the tick's own preflight refuses an unready configuration.
+`%EMAIL_MONITOR_CONFIG%`, so no machine path is registered. A launcher installed before 2.0.0 that still passes
+`--config <companion>/registry.json` keeps working: the tick takes that file's directory as the
+companion. Run `verify_config.py` against the companion before installing. A tick that cannot load
+its configuration (uninitialized, an older schema stamp, an invalid value) writes nothing and exits
+75; its other preflight failures exit 1.
 
 The task repeats every 5 minutes, with no repetition duration, `IgnoreNew` and battery operation
 enabled; the companion's `automation/tasks.local.json` may change the interval, the enabled state
@@ -55,15 +58,15 @@ configured notifications still use their services. A dry tick still fetches and 
 
 ## PRIVATE companion and runtime DATA
 
-Use a PRIVATE Git companion for registry, rules, templates and real runtime DATA.
+Use a PRIVATE Git companion for the configuration (`config/`) and real runtime DATA (`data/`).
 The default storage paths `data/state`, `data/email-monitor.log` and `data/pool.db` resolve from
 the selected companion directory, never the working directory. Every write destination, overrides
 included, must resolve inside a Git worktree outside the public source tree; paths inside the source
 tree or Git metadata are refused with no source-tree fallback. Repository visibility is not checked
 at runtime; commit-time gates enforce the data boundary.
 Keep cursors, action and summary ledgers, unresolved payloads, receipts and logs under version
-control in that companion. Mode B credentials remain separate in a vault; the registry keeps their
-`cv://` references. See [configuration.md](configuration.md) for initialization, discovery and runtime settings.
+control in that companion. Credentials remain separate in a vault; each account keeps only its `credential_ref`. See
+[CONFIG.md](../../../CONFIG.md) for initialization, discovery, migration and every setting.
 
 ## Verification before unattended use
 

@@ -18,7 +18,7 @@ message that already carries a topic label is never touched. A pass is idempoten
 receipts: the search itself excludes what is already labeled. It runs at most once per IDLE_HOURS
 when there was nothing to do, and every tick while there is backlog, a few senders at a time.
 
-Memory is per account, in the private companion (rules/sender_learned.json), because the allowed
+Memory is per account, in the private companion (data/sender_learned.json), because the allowed
 label set differs by account. Entries in the hand-written sender map always win over it.
 """
 import datetime
@@ -44,7 +44,7 @@ _SYSTEM = {"Accounts", "Life/Receipt"}   # parent and type labels are never lear
 
 
 def memory_path(config_dir):
-    return os.path.join(config_dir, "rules", "sender_learned.json")
+    return os.path.join(config_dir, "data", "sender_learned.json")
 
 
 def load_memory(config_dir, slug):

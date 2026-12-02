@@ -31,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import em_topic  # noqa: E402
 import em_runtime  # noqa: E402
+import em_config  # noqa: E402
 import em_watch  # noqa: E402
 from em_runtime import reject_model_overrides  # noqa: E402
 
@@ -101,18 +102,6 @@ MESSAGES, each with the label it currently carries:
 Return one entry per numbered item. `clause` must be a verbatim quote from the standard when
 `wrong` is true, and empty when it is false.
 """
-
-
-def load_flag(registry_path):
-    """Return (enabled, note). A missing file or key means disabled, never a crash:
-    an uninitialised machine should stay inert like the rest of this skill."""
-    try:
-        with open(os.path.expanduser(registry_path), encoding="utf-8") as fh:
-            reg = json.load(fh)
-    except Exception:
-        return False, "no registry"
-    block = reg.get("quality_review") or {}
-    return bool(block.get("enabled", False)), block.get("_note", "")
 
 
 def fetch_labelled(user, label, limit, app_pw, runner=None):
@@ -249,7 +238,7 @@ def main(argv=None):
     ap.add_argument("--sample", type=int, default=DEFAULT_SAMPLE,
                     help="messages sampled per label (default %d)" % DEFAULT_SAMPLE)
     ap.add_argument("--json", default=None, help="write findings inside a PRIVATE companion")
-    ap.add_argument("--registry", default=None)
+    em_config.add_arguments(ap, ())
     ap.add_argument("--force", action="store_true",
                     help="run even when quality_review.enabled is false")
     ap.add_argument("--cred", default=None)
@@ -259,31 +248,28 @@ def main(argv=None):
 
     if a.sample <= 0:
         ap.error('--sample must be positive')
-    if a.registry is None:
-        a.registry = em_runtime.companion_file('registry.json')
-    if not a.registry:
+    try:
+        conf = em_config.load(a)
+    except em_config.sc.Uninitialized:
         if a.force:
-            ap.error('No private companion configured; supply --registry')
+            ap.error('No private companion configured; pass --config-dir')
         print("quality_review is DISABLED: no private companion configured -- nothing was reviewed.")
         return 0
-    registry = Path(a.registry).expanduser()
-    if not registry.is_file() and not a.force:
-        print("quality_review is DISABLED in registry.json -- nothing was reviewed.")
-        return 0
+    except em_config.ConfigProblem as exc:
+        print('quality review preflight failed: %s: %s' % (type(exc).__name__, exc), file=sys.stderr)
+        return 1
+    companion = Path(conf.root)
+    settings = conf.settings
 
     try:
-        registry = em_runtime.private_path(registry)
+        em_runtime.private_path(companion)
         output = None
         if a.json:
             output = str(em_runtime.private_path(a.json))
-        with registry.open(encoding='utf-8-sig') as handle:
-            settings = json.load(handle)
-        if not isinstance(settings, dict):
-            raise ValueError('registry must be an object')
-        runtime = em_runtime.runtime_config(settings, registry.parent)
-        enabled = bool((settings.get('quality_review') or {}).get('enabled', False))
+        runtime = em_runtime.runtime_config(settings, companion)
+        enabled = settings['quality_review']['enabled']
         if not enabled and not a.force:
-            print("quality_review is DISABLED in registry.json -- nothing was reviewed.")
+            print("quality_review is DISABLED in config/settings.json -- nothing was reviewed.")
             print("Set quality_review.enabled true, or pass --force for a one-off run.")
             return 0
         # This command always judges with a model, irrespective of the heartbeat's classifier mode.
@@ -293,13 +279,13 @@ def main(argv=None):
         if llmcall is None or not callable(getattr(llmcall, 'call', None)):
             print('llmcall dependency unavailable; nothing was reviewed.', file=sys.stderr)
             return 5
-        for name in ('taxonomy.md', 'sender_map.json', 'labels.json'):
-            em_runtime.private_path(registry.parent/'rules'/name)
+        for name in ('taxonomy.md', 'sender_map.json', 'settings.json'):
+            em_runtime.private_path(companion/'config'/name)
     except (OSError, ValueError, RuntimeError) as exc:
         print('quality review preflight failed: '+str(exc), file=sys.stderr)
         return 1
 
-    cfg = em_topic.load_config(a.account, config_dir=str(registry.parent), log=lambda m: print(m))
+    cfg = em_topic.load_config(a.account, conf=conf, log=lambda m: print(m))
     if cfg is None:
         print("no private config for account %r" % a.account)
         return 1
@@ -307,13 +293,12 @@ def main(argv=None):
     labels = [l.strip() for l in a.labels.split(",")] if a.labels else list(cfg["allowed_labels"])
 
     if not a.resolve_cred:
-        a.resolve_cred = str(registry.parent / 'scripts/resolve-cred.ps1')
+        a.resolve_cred = str(companion / 'scripts/resolve-cred.ps1')
     app_pw = os.environ.get("GMAIL_APP_PW")
     if not app_pw:
-        # Same reference and resolver em_tick uses: the account's registry cred_path.
-        acct = next((x for x in settings.get('accounts') or []
-                     if isinstance(x, dict) and x.get('slug') == a.account), {})
-        cred = os.path.expanduser(a.cred or str(acct.get('cred_path') or ''))
+        # Same reference and resolver em_tick uses: the account's credential_ref.
+        acct = conf.account(a.account) or {}
+        cred = os.path.expanduser(a.cred or str(acct.get('credential_ref') or ''))
         resolver = os.path.expanduser(a.resolve_cred)
         if cred and os.path.isfile(resolver):
             p = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",

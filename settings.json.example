@@ -1,0 +1,60 @@
+{
+  "accounts": [
+    {
+      "slug": "work",
+      "user": "user1@example.com",
+      "role": "primary",
+      "credential_ref": "vault://work-mail/app_password",
+      "display_name": "Work",
+      "monitored_folders": [
+        "INBOX"
+      ],
+      "label_scheme": "EM/{priority}/{semantic}",
+      "max_batch": 400,
+      "topic_labels": [
+        "Work/Billing",
+        "Life/Receipt"
+      ]
+    }
+  ],
+  "classifier": {
+    "mode": "agent",
+    "owner": "AcmeCorp analyst. URGENT means a real person needs a reply today; bank notices for my own logins are FYI.",
+    "max_parallel": 8
+  },
+  "archive": {
+    "enabled": false
+  },
+  "daily_summary": {
+    "enabled": false,
+    "local_time": "08:00"
+  },
+  "topic_labeling": {
+    "enabled": false,
+    "type_labels": [
+      "Receipt",
+      "Promo"
+    ]
+  },
+  "quality_review": {
+    "enabled": false
+  },
+  "draft": {
+    "signature": "Alex Doe",
+    "language": "en",
+    "style": {
+      "max_lines": null,
+      "max_sentences": null,
+      "allow_markdown": false
+    }
+  },
+  "runtime": {
+    "python": "/opt/acmecorp/venv/bin/python",
+    "local_only": false
+  },
+  "storage": {
+    "state_dir": "data/state",
+    "log": "data/email-monitor.log",
+    "db": "data/pool.db"
+  }
+}

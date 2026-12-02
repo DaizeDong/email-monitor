@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:skill-config:email-monitor",
+  "title": "Email-Monitor Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["settings", "rules"],
+  "properties": {
+    "settings": {"$ref": "#/$defs/settings"},
+    "rules": {"$ref": "#/$defs/rules"},
+    "sender_map": {"$ref": "#/$defs/sender_map"}
+  },
+  "x-config": {
+    "schema_version": 1,
+    "skill": "email-monitor",
+    "discovery": {"env": "EMAIL_MONITOR_CONFIG", "sibling": "email-monitor-config"},
+    "documents": {
+      "settings": {"artifact": "config-settings"},
+      "rules": {"artifact": "config-rules"},
+      "sender_map": {"artifact": "config-sender-map"}
+    },
+    "assets": {
+      "taxonomy": {"artifact": "config-taxonomy", "format": "text", "required": false,
+                   "description": "Prose definition of every topic label, given verbatim to the topic judge as its only standard; topic labeling stays off for every account while it is absent."},
+      "template_business": {"artifact": "config-template-business", "format": "text", "required": false,
+                            "description": "Reply skeleton for the business profile, with {name} and {body} slots and the draft signature."},
+      "template_dealer": {"artifact": "config-template-dealer", "format": "text", "required": false,
+                          "description": "Reply skeleton for the dealer profile (sales and negotiation threads)."},
+      "template_personal": {"artifact": "config-template-personal", "format": "text", "required": false,
+                            "description": "Reply skeleton for the personal profile."},
+      "template_support": {"artifact": "config-template-support", "format": "text", "required": false,
+                           "description": "Reply skeleton for the support profile (customer service and vendor tickets)."}
+    },
+    "secrets": {
+      "gmail_app_password": {
+        "sources": ["env:GMAIL_APP_PW"],
+        "description": "Gmail app password of the mailbox being processed. A scheduled tick gets it per account from the resolver named by --resolve-cred, which receives that account's credential_ref; without a resolver the tick and the manual tools read this variable"
+      }
+    },
+    "env": {
+      "EMAIL_MONITOR_LOG": {"type": "string", "description": "Log file for a module used outside em_tick.py main(); a tick writes to settings /storage/log."},
+      "EMAIL_MONITOR_NOTIFIER": {"type": "string", "description": "Path of the notifier script that delivers alerts; defaults to ~/.local/notifier.py."},
+      "SCHEDULE_RELAY_PY": {"type": "string", "description": "Path of the schedule-reminder relay used when the notifier is absent; defaults to ~/.local/relay.py."},
+      "EMAIL_MONITOR_REMINDER_CLI": {"type": "string", "description": "Path of the schedule-reminder CLI that owns the task pool; defaults to the sibling schedule-reminder checkout."},
+      "EMAIL_MONITOR_RESOLVE_CRED": {"type": "string", "description": "Credential resolver for em_quality_review.py when --resolve-cred is not passed."},
+      "CLAUDE_MACHINE_ROLE": {"type": "string", "description": "primary or secondary; a secondary machine refuses to run the tick, so mail cursors and alerts advance on one machine only."},
+      "CLAUDE_MACHINE_ID": {"type": "string", "description": "Name of this machine in the refusal message on a secondary machine."}
+    },
+    "checks": ["skills/email-monitor/scripts/em_config_checks.py:check_view"],
+    "commands": {"cli": "skills/email-monitor/scripts/config_cli.py"}
+  },
+  "$defs": {
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Mailboxes, what the tick does with new mail, drafting rules and where the runtime files live.",
+      "required": ["accounts", "classifier", "archive", "daily_summary", "topic_labeling", "quality_review", "draft",
+                   "runtime", "storage"],
+      "properties": {
+        "accounts": {
+          "type": "array", "minItems": 1, "x-scope": "per-user",
+          "items": {"$ref": "#/$defs/account"},
+          "description": "The mailboxes the tick watches, processed in this order with an equal share of the remaining time budget each.",
+          "x-doc": "Each account's slug names its cursor file under the state directory, so renaming a slug starts that mailbox over at its newest message."
+        },
+        "classifier": {
+          "type": "object", "additionalProperties": false,
+          "description": "How each new message gets its importance (URGENT, ACTION, FYI or NOISE).",
+          "properties": {
+            "mode": {"type": "string", "enum": ["agent", "heuristic"], "default": "agent", "x-scope": "shared",
+                     "description": "agent asks the installed llmcall judge for every new message and falls back to the deterministic rules when the whole chain fails; heuristic uses the deterministic rules only."},
+            "owner": {"type": "string", "default": "", "x-scope": "per-user",
+                      "examples": ["AcmeCorp analyst. URGENT means a real person needs a reply today; bank notices for my own logins are FYI."],
+                      "description": "Who the mail belongs to and how to calibrate priority, given to the agent classifier as task context."},
+            "max_parallel": {"type": "integer", "minimum": 1, "maximum": 64, "default": 8, "x-scope": "per-machine",
+                             "description": "How many messages the agent classifier judges at once."}
+          }
+        },
+        "archive": {
+          "type": "object", "additionalProperties": false,
+          "description": "Whether NOISE leaves the inbox.",
+          "properties": {
+            "enabled": {"type": "boolean", "default": false, "x-scope": "shared",
+                        "description": "true labels NOISE and removes it from the inbox; false keeps every message in the inbox and only records the verdict."}
+          }
+        },
+        "daily_summary": {
+          "type": "object", "additionalProperties": false,
+          "description": "The once-a-day digest of open mail tasks, sent by the tick through schedule-reminder.",
+          "properties": {
+            "enabled": {"type": "boolean", "default": false, "x-scope": "shared",
+                        "description": "Send the daily digest; it needs schedule-reminder installed."},
+            "local_time": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "default": "08:00",
+                           "x-scope": "per-user",
+                           "description": "Local time (America/New_York) of the digest, as HH:MM."}
+          }
+        },
+        "topic_labeling": {
+          "type": "object", "additionalProperties": false,
+          "description": "Evidence-gated topic labels added to new mail (add-only; a label is never removed).",
+          "properties": {
+            "enabled": {"type": "boolean", "default": false, "x-scope": "shared",
+                        "description": "Add topic labels on every tick; an account also needs topic_labels and the taxonomy asset needs to exist."},
+            "type_labels": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true,
+                            "default": ["Receipt", "Promo"], "x-scope": "shared",
+                            "description": "Labels that say what kind of mail a message is, so a sender-map hit alone never settles them and the model judges each message."}
+          }
+        },
+        "quality_review": {
+          "type": "object", "additionalProperties": false,
+          "description": "The manual adversarial review of labels already applied (em_quality_review.py).",
+          "properties": {
+            "enabled": {"type": "boolean", "default": false, "x-scope": "shared",
+                        "description": "Let em_quality_review.py run without --force; it costs model calls and only reports."}
+          }
+        },
+        "draft": {
+          "type": "object", "additionalProperties": false, "required": ["signature", "style"],
+          "description": "Rules every reply draft must follow; em_draft_lint.py enforces them.",
+          "properties": {
+            "signature": {"type": "string", "pattern": "^[^\\r\\n]*[^\\s][^\\r\\n]*$", "x-scope": "per-user",
+                          "examples": ["Alex Doe"],
+                          "description": "The name that closes every draft, on one line."},
+            "language": {"type": "string", "enum": ["en", "zh", "any"], "default": "en", "x-scope": "per-user",
+                         "description": "en allows ASCII drafts only; zh and any also allow Chinese and other Unicode."},
+            "style": {
+              "type": "object", "additionalProperties": false,
+              "description": "Length and format limits; an unset limit uses the profile's own cap.",
+              "properties": {
+                "max_lines": {"type": ["integer", "null"], "minimum": 1, "default": null, "x-scope": "shared",
+                              "description": "Most lines a draft may have; null uses the profile's cap."},
+                "max_sentences": {"type": ["integer", "null"], "minimum": 1, "default": null, "x-scope": "shared",
+                                  "description": "Most sentences a draft may have; null uses the profile's cap."},
+                "allow_markdown": {"type": "boolean", "default": false, "x-scope": "shared",
+                                   "description": "Allow Markdown in drafts."}
+              }
+            }
+          }
+        },
+        "runtime": {
+          "type": "object", "additionalProperties": false, "required": ["python"],
+          "description": "The helper interpreter and the model policy.",
+          "properties": {
+            "python": {"type": "string", "minLength": 1, "x-scope": "per-machine", "x-path": "external",
+                       "x-cli": "--python", "examples": ["/opt/acmecorp/venv/bin/python"],
+                       "description": "Interpreter that runs the helpers; it must import llmcall, and the tick probes it before reading mail."},
+            "local_only": {"type": "boolean", "default": false, "x-scope": "shared",
+                           "description": "Refuse every model route; it requires classifier mode heuristic and topic labeling off."}
+          }
+        },
+        "storage": {
+          "type": "object", "additionalProperties": false,
+          "description": "Where the runtime DATA goes. A relative path resolves inside the companion; every destination must lie in a Git worktree outside this source tree.",
+          "properties": {
+            "state_dir": {"type": "string", "minLength": 1, "default": "data/state", "x-scope": "per-machine",
+                          "x-path": "companion", "x-cli": "--state-dir",
+                          "description": "Directory of the per-account cursors, the action ledgers and the writer lock."},
+            "log": {"type": "string", "minLength": 1, "default": "data/email-monitor.log", "x-scope": "per-machine",
+                    "x-path": "companion", "description": "The tick log."},
+            "db": {"type": "string", "minLength": 1, "default": "data/pool.db", "x-scope": "per-machine",
+                   "x-cli": "--db",
+                   "description": "The schedule-reminder task database; point it at the shared reminder database when one exists instead of creating a second.",
+                   "x-doc": "A relative path resolves inside the companion; an absolute path may name another private companion's database, which is reached only through the reminder CLI."}
+          }
+        }
+      }
+    },
+    "account": {
+      "type": "object", "additionalProperties": false, "required": ["slug", "user", "role"],
+      "description": "One Gmail mailbox.",
+      "properties": {
+        "slug": {"type": "string", "pattern": "^[A-Za-z0-9_.@+-]+$", "x-scope": "per-user", "examples": ["work"],
+                 "description": "Short unique name; it keys the account's cursor, its labels and its learned senders."},
+        "user": {"type": "string", "minLength": 3, "x-scope": "per-user", "examples": ["user1@example.com"],
+                 "description": "The mailbox address used to log in over IMAP."},
+        "role": {"type": "string", "enum": ["primary", "secondary", "academic"], "x-scope": "per-user", "examples": ["primary"],
+                 "description": "What the mailbox is for; alerts and summaries group by it."},
+        "credential_ref": {"type": "string", "default": "", "x-scope": "per-user", "examples": ["vault://work-mail/app_password"],
+                           "description": "Reference to the app password, passed unchanged to the --resolve-cred resolver; never the password itself. Empty means GMAIL_APP_PW supplies it."},
+        "display_name": {"type": ["string", "null"], "default": null, "x-scope": "per-user", "examples": ["Work"],
+                         "description": "The owner's own name for the mailbox, shown in alerts; null shows no name."},
+        "monitored_folders": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1},
+                              "default": ["INBOX"], "x-scope": "per-user",
+                              "description": "Folders read for new mail; a system folder may be named by its special-use token such as \\All, which also works when Gmail shows folder names in another language."},
+        "label_scheme": {"type": "string", "minLength": 1, "default": "EM/{priority}/{semantic}", "x-scope": "shared",
+                         "description": "Gmail label written for each verdict; {priority} and {semantic} are filled in."},
+        "max_batch": {"type": "integer", "minimum": 1, "default": 400, "x-scope": "per-machine",
+                      "description": "Most messages fetched per tick from each monitored folder.",
+                      "x-doc": "Size it so (sum over accounts of max_batch times folders) times the per-message time fits the 40-minute tick budget; progress is saved every 5 messages, so a smaller value only spreads a backlog over more ticks."},
+        "topic_labels": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true,
+                         "default": [], "x-scope": "per-user", "examples": [["Work/Billing", "Life/Receipt"]],
+                         "description": "The closed set of topic labels this account may receive; empty turns topic labeling off for it."}
+      }
+    },
+    "rules": {
+      "type": "object", "additionalProperties": false,
+      "description": "Deterministic classification rules, checked before any model call.",
+      "properties": {
+        "vip": {"type": "array", "items": {"type": "string", "minLength": 1}, "default": [], "x-scope": "per-user",
+                "examples": [["boss@example-employer.com", "*.example-employer.com"]],
+                "description": "Sender address or domain globs promoted to ACTION; they also beat permanent_noise."},
+        "permanent_noise": {"type": "array", "items": {"type": "string", "minLength": 1}, "default": [], "x-scope": "per-user",
+                            "examples": [["*@news.example.com"]],
+                            "description": "Sender globs that are always NOISE unless also VIP."},
+        "sender_priority_overrides": {"type": "object", "additionalProperties": {"type": "string", "enum": ["URGENT", "ACTION", "FYI", "NOISE"]},
+                                      "default": {}, "x-scope": "per-user",
+                                      "examples": [{"alerts@bank.example.com": "URGENT"}],
+                                      "description": "Sender glob to the priority it always gets."},
+        "discord_push_levels": {"type": "array", "items": {"type": "string", "enum": ["URGENT", "ACTION", "FYI", "NOISE"]}, "uniqueItems": true,
+                                "default": ["URGENT", "ACTION"], "x-scope": "shared",
+                                "description": "Priorities that send an alert."},
+        "l1_threshold_default": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.6, "x-scope": "shared",
+                                 "description": "Behavioral score above which the heuristic classifier escalates a message."},
+        "thresholds": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1},
+                       "default": {}, "x-scope": "per-user",
+                       "description": "Per-account override of l1_threshold_default, keyed by account slug."}
+      }
+    },
+    "sender_map": {
+      "type": "object", "additionalProperties": false, "x-optional": true,
+      "description": "Source labels settled by sender before any model call; address beats domain beats list identity. Absent, topic labeling stays off.",
+      "properties": {
+        "by_address": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}, "default": {},
+                       "x-scope": "per-user", "examples": [{"billing@example.com": "Work/Billing"}],
+                       "description": "Exact sender address to label."},
+        "by_domain": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}, "default": {},
+                      "x-scope": "per-user", "examples": [{"example.com": "Work/Billing"}],
+                      "description": "Sender domain to label."},
+        "by_list_id": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}, "default": {},
+                       "x-scope": "per-user", "examples": [{"news.example.com": "Life/News"}],
+                       "description": "List-Id header to label."}
+      }
+    }
+  }
+}

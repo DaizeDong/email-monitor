@@ -292,54 +292,38 @@ def judge_sender(sender, frm, subjects, taxonomy, allowed_labels, type_labels, c
 import json
 import os
 
-import em_runtime
+import em_config
 
 
-def load_config(account_slug, log=None, config_dir=None):
-    """Return the topic config for one account, or None if this machine has not
-    been initialised for topic labeling. Resolver errors propagate.
+def load_config(account_slug, log=None, config_dir=None, conf=None):
+    """Return the topic config for one account, or None when topic labeling is not configured
+    for it: no taxonomy asset, no sender_map document, or an empty topic_labels. Configuration
+    errors propagate.
 
-    `type_labels` is OPTIONAL in `labels.json`, under the reserved top-level key
-    `_type_labels` (never an account slug in practice). When absent, this falls
-    back to the module default `TYPE_LABELS`, which is a public hardcoded guess
-    at the private standard's spelling. If that guess does not land in this
-    account's own allowed set, the type/source split R8 exists for is inert for
-    it and the model is never asked the type question -- so this is logged
-    rather than left to fail silently the way it did before R8.
+    `type_labels` comes from settings /topic_labeling/type_labels. When none of them is in this
+    account's allowed set, the type/source split R8 exists for is inert for it and the model is
+    never asked the type question, so that is logged rather than left to fail silently.
     """
-    config_dir = config_dir or em_runtime.companion_dir()
-    if not config_dir:
+    conf = conf or em_config.load(root=config_dir)
+    account = conf.account(account_slug) or {}
+    allowed = list(account.get("topic_labels") or [])
+    taxonomy = conf.asset_text("taxonomy")
+    if not allowed or taxonomy is None or conf.sender_map is None:
         return None
-    base = os.path.join(config_dir, "rules")
-    tax_p = os.path.join(base, "taxonomy.md")
-    map_p = os.path.join(base, "sender_map.json")
-    lab_p = os.path.join(base, "labels.json")
-    if not (os.path.isfile(tax_p) and os.path.isfile(map_p) and os.path.isfile(lab_p)):
-        return None
-    try:
-        taxonomy = open(tax_p, encoding="utf-8").read()
-        sender_map = json.load(open(map_p, encoding="utf-8"))
-        labels = json.load(open(lab_p, encoding="utf-8"))
-    except Exception:
-        return None
-    allowed = labels.get(account_slug)
-    if not allowed:
-        return None
+    sender_map = conf.sender_map
     # What the sweep has learned about this account's senders. The hand-written map always wins.
     try:
-        learned = json.load(open(os.path.join(base, "sender_learned.json"), encoding="utf-8"))
+        with open(os.path.join(conf.root, "data", "sender_learned.json"), encoding="utf-8") as fh:
+            learned = json.load(fh)
         learned = {a: v["label"] for a, v in (((learned.get("accounts") or {}).get(account_slug) or {})
                                               .get("senders") or {}).items()
                    if v.get("v") == "label" and v.get("label") in allowed}
     except (OSError, ValueError, KeyError, AttributeError):
         learned = {}
     sender_map = {**sender_map, "by_address": {**learned, **(sender_map.get("by_address") or {})}}
-    type_labels = labels.get("_type_labels")
-    if type_labels is None:
-        type_labels = list(TYPE_LABELS)
-        if log and not any(t in allowed for t in type_labels):
-            log("ACCOUNT %s: type_labels falls back to the module default %r, but none of "
-                "those labels are in this account's allowed_labels -- the type/source split "
-                "is inert for it" % (account_slug, type_labels))
+    type_labels = list(conf.settings["topic_labeling"]["type_labels"])
+    if log and not any(t in allowed for t in type_labels):
+        log("ACCOUNT %s: none of the type_labels %r is in this account's topic_labels -- the "
+            "type/source split is inert for it" % (account_slug, type_labels))
     return {"taxonomy": taxonomy, "sender_map": sender_map, "allowed_labels": allowed,
             "type_labels": type_labels}

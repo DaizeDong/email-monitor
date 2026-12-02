@@ -494,19 +494,17 @@ def _cutoff(value):
     return cutoff
 
 
-def _load_config(path):
-    path = os.path.expanduser(path)
-    with open(path, encoding="utf-8-sig") as handle:
-        cfg = json.load(handle)
-    companion = os.path.dirname(os.path.abspath(path))
-    storage = em_runtime.storage_config(cfg, companion)
-    return cfg, storage
+def _load_config(args):
+    import em_config
+    conf = em_config.load(args)
+    return conf.settings, em_runtime.storage_config(conf.settings, conf.root)
 
 
 def main(argv=None):
     import em_tick
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--config", required=True)
+    import em_config
+    em_config.add_arguments(ap, ("state_dir",))
     ap.add_argument("--reminder", default=None, help="reminder.py, for daily-summary times (read only)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_alerts = sub.add_parser("alerts")
@@ -520,7 +518,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     import machine_role
     machine_role.refuse_on_secondary()  # catch-up alerts and requeues happen only on the primary
-    cfg, storage = _load_config(a.config)
+    cfg, storage = _load_config(a)
     with contextlib.ExitStack() as writer:
         if not (a.cmd == "alerts" and a.dry):
             try:
@@ -555,7 +553,7 @@ def _locked_main(a, cfg, storage, em_tick):
 
     def lookup(account, mids):
         acct = users[account]
-        password = em_tick.resolve_app_pw(a.resolve_cred, acct.get("cred_path", ""))
+        password = em_tick.resolve_app_pw(a.resolve_cred, acct.get("credential_ref", ""))
         return imap_lookup(account, password, mids)
 
     def list_items():

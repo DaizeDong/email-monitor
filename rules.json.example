@@ -1,0 +1,18 @@
+{
+  "vip": [
+    "boss@example-employer.com",
+    "*.example-employer.com"
+  ],
+  "permanent_noise": [
+    "*@news.example.com"
+  ],
+  "sender_priority_overrides": {
+    "alerts@bank.example.com": "URGENT"
+  },
+  "discord_push_levels": [
+    "URGENT",
+    "ACTION"
+  ],
+  "l1_threshold_default": 0.6,
+  "thresholds": {}
+}

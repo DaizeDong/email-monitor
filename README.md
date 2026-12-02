@@ -4,9 +4,13 @@ Incremental Gmail triage with redacted alerts, optional topic labels and review-
 
 English | [中文](README_CN.md)
 
-[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-orange?style=flat)](https://docs.anthropic.com/en/docs/claude-code)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
+<!-- generated:badges -->
+[![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
+[![Version: v1.1.0](https://img.shields.io/badge/Version-v1.1.0-blue)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
+<!-- /generated:badges -->
 
 ## What It Is and Is Not
 
@@ -49,13 +53,14 @@ different project. If your host supplies an approved llmcall wheel, install it w
 `python -m pip install --no-index <wheel>` plus `tzdata` on Windows instead of the requirements file.
 
 Then create a PRIVATE companion repository for accounts, rules, templates and runtime state, point
-`EMAIL_MONITOR_CONFIG` at it, and run the initializer and doctor described in
-[configuration](skills/email-monitor/reference/configuration.md); [DATA.md](DATA.md) covers keeping,
-moving and restoring the companion. A dry tick plans actions without
-applying them (it still reads and classifies mail through your routing policy):
+`EMAIL_MONITOR_CONFIG` at it, and initialize it with `config_cli.py init`; [CONFIG.md](CONFIG.md)
+describes every setting and the setup and upgrade steps, and [DATA.md](DATA.md) covers keeping,
+moving and restoring the companion. A dry tick plans actions without applying them (it still reads
+and classifies mail through your routing policy):
 
 ```bash
-python skills/email-monitor/scripts/em_tick.py --config <companion>/registry.json --dry
+python skills/email-monitor/scripts/config_cli.py init --config-dir <companion>
+python skills/email-monitor/scripts/em_tick.py --config-dir <companion> --dry
 ```
 
 [automation/tasks.json](automation/tasks.json) declares the `EmailMonitorTick` heartbeat and the
@@ -70,6 +75,7 @@ opt-in `EmailClassificationReview`, for a task registration tool that reads the 
 
 ## Documentation
 
+- [CONFIG.md](CONFIG.md)
 - [PHILOSOPHY.md](PHILOSOPHY.md)
 - [DATA.md](DATA.md)
 - [ROADMAP.md](ROADMAP.md)

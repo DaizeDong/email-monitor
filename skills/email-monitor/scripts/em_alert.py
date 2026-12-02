@@ -39,7 +39,7 @@ BLOB_RE = re.compile(r"[A-Za-z0-9]{19,}")
 
 PRIORITY_ZH = {"URGENT": "紧急", "ACTION": "待办", "FYI": "知悉", "NOISE": "噪音"}
 # NOTE: no account map lives here on purpose. The human-friendly label for a mailbox is PII, so it
-# comes from the private companion config (`accounts[].display_zh` in registry.json) and is passed
+# comes from the private companion config (settings /accounts/*/display_name) and is passed
 # in as `account_label`. This repo is public and must never carry a real account name.
 
 
@@ -92,7 +92,7 @@ def redact_push(text, limit=60):
 def build_title(priority, account, subject, summary="", account_label=None):
     """The one line the owner reads on their phone. Chinese frame + the agent's Chinese gist.
 
-    `account_label` is the owner's own name for the mailbox (registry.json `display_zh`); without
+    `account_label` is the owner's own name for the mailbox (settings /accounts/*/display_name); without
     it we fall back to the raw slug, never to a hardcoded map (see the note above).
     """
     pr = priority if priority in ("URGENT", "ACTION", "FYI", "NOISE") else "ACTION"

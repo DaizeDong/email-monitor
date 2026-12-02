@@ -81,7 +81,7 @@ config discipline:
   forever. Check the union, not the per-account set.
 - Renaming a label is the dangerous operation, because **neither order is safe**: rename the mailbox
   first and the next tick recreates the old name; rename the config first and the next tick builds a
-  second label under the new one. Disable `topic_labeling.enabled` in the selected registry,
+  second label under the new one. Disable settings `/topic_labeling/enabled` in the selected companion,
   confirm the active configuration before changing both sides, then re-enable.
 - A rename's read-back inside the same IMAP session proves nothing. Some accounts take **minutes**
   to converge, during which the paths and counts IMAP reports are not trustworthy and look exactly
@@ -96,12 +96,12 @@ membership separately; a successful STORE response is insufficient.
 
 ## Configuration lives elsewhere
 
-`rules/taxonomy.md` (the only judgement standard), `rules/sender_map.json`, and `rules/labels.json`
-are versioned DATA and live only in the PRIVATE companion config; their schema is in
-[configuration.md](configuration.md). Pending topic headers
-and delivery receipts belong in that companion's action state as well. `labels.json` is keyed by the **account slug
-from `registry.json`**, not by any shorter nickname: `load_config` does a plain lookup and returns
-`None` on a miss, which makes the whole capability inert while the flag still reads enabled. The
+The taxonomy asset `config/taxonomy.md` (the only judgement standard), the `config/sender_map.json`
+document and each account's `topic_labels` in `config/settings.json` live only in the PRIVATE
+companion; [CONFIG.md](../../../CONFIG.md) describes every field. Pending topic headers and delivery
+receipts belong in that companion's action state as well. An account with empty `topic_labels`, a
+missing taxonomy or a missing sender map makes `load_config` return `None`, so the capability is
+inert for that account while the flag still reads enabled; the tick logs it. The
 tick records configuration failures; its result retains pending topic work until the settings can
 be loaded. A configured label still needs a matching delivery receipt before its action is complete.
 
@@ -117,7 +117,7 @@ an `unsure` verdict, a sender it had never met, all mail from before topic label
   by message through `judge`, each message once.
 - **none**: nothing fits. Remembered, so the sender is never asked about again.
 
-Memory is `rules/sender_learned.json` in the private companion, per account (the allowed set
+Memory is `data/sender_learned.json` in the private companion, per account (the allowed set
 differs by account). `load_config` merges its `label` entries under the hand-written sender map,
 which always wins. A pass asks the model about at most six senders and twelve messages, runs again
 next tick while work remains, and pauses six hours after a pass that found none. It is add-only

@@ -36,7 +36,7 @@ policy chooses the provider, model, timeout and fallback. That transport may be 
 This is a text judgment call; the word "agent" in the classifier setting does not promise an
 on-device model or a tool-using agent. The result supplies priority, semantic label, a short Chinese
 gist and any extracted due date. Calls use `mode="judge"`. Remove obsolete local policy
-overrides as described in [configuration.md](configuration.md); the API, CLI and registry report migration errors.
+overrides as described in [CONFIG.md](../../../CONFIG.md); the API and CLI report migration errors, and the schema rejects those keys in the settings.
 
 With `classifier.mode="heuristic"`, or when the agent returns no valid verdict, `em_classify.py`
 uses deterministic rules and scoring. VIP and sender rules, urgent keywords and bulk-mail signals
@@ -55,7 +55,7 @@ sends a redacted Chinese gist, falling back to coarse subject words. Redaction r
 addresses, URLs and token patterns; names, dates, amounts and pure digit runs can remain. It does not
 send the full body. Review this egress choice before enabling notifications.
 
-NOISE stays in the inbox unless the registry sets `archive.enabled` to exactly `true`; a missing key or any other value means no archive. The label helper selects the RFC
+NOISE stays in the inbox unless settings `/archive/enabled` is `true` (the default is `false`). The label helper selects the RFC
 Message-ID, adds the configured label and removes INBOX. A zero exit code alone proves nothing.
 The alert, archive and topic adapters require matching receipts; trustworthy `not_applied`
 evidence permits retry even if the helper exits nonzero. Malformed evidence, mismatched identity

@@ -6,7 +6,7 @@ imports only `re`.
 This file is just the argparse/stdin/stdout CLI wrapper and re-exports the rule
 symbols for backward compatibility (callers still use `em_draft_lint.lint`).
 
-Hard draft rules (with explicit registry draft constraints):
+Hard draft rules (with the companion's settings /draft constraints):
   - body is plain ASCII for draft.language=en (the default)
   - no markdown syntax: # * ` [ ] > _ (heading/bold/code/link/quote markers)
   - no em-dash / en-dash; no curly quotes
@@ -18,15 +18,19 @@ Hard draft rules (with explicit registry draft constraints):
   - banned sentence shapes (negation-parallel, opening throat-clearing) -> 0 hits
 
 Usage:
-  python em_draft_lint.py --config <companion>/registry.json --file draft.txt --profile dealer [--json]
-The CLI requires --config with a nonempty draft.signature. The Python lint API
-requires config= with a draft object or registry and raises ValueError for missing
-or invalid settings. No identity is inferred from the machine or message.
+  python em_draft_lint.py [--config-dir <companion>] --file draft.txt --profile dealer [--json]
+The CLI reads settings /draft from the private companion (--config-dir, EMAIL_MONITOR_CONFIG or the
+sibling email-monitor-config). The Python lint API requires config= with a draft object and raises
+ValueError for missing or invalid settings. No identity is inferred from the machine or message.
 Exit 0 = clean, 1 = violations or invalid configuration. Stdlib only.
 """
 import argparse
 import json
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import em_config  # noqa: E402
 
 # Re-export the pure rule engine (backward-compatible public surface).
 from em_lint_rules import (  # noqa: F401
@@ -50,7 +54,7 @@ def main():
     ap.add_argument("--profile", default="business",
                     choices=["business", "dealer", "support", "personal"])
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--config", help="required registry.json with an explicit draft.signature")
+    em_config.add_arguments(ap, ())
     a = ap.parse_args()
     if a.file:
         with open(a.file, "r", encoding="utf-8") as f:
@@ -58,15 +62,9 @@ def main():
     else:
         text = sys.stdin.buffer.read().decode("utf-8-sig", "replace")
     try:
-        config = None
-        if a.config:
-            with open(a.config, encoding="utf-8-sig") as handle:
-                registry = json.load(handle)
-            if not isinstance(registry, dict) or "draft" not in registry:
-                raise ValueError("registry must contain a draft configuration")
-            config = registry["draft"]
+        config = em_config.load(a).settings["draft"]
         viol = lint(text, a.profile, config=config)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, em_config.ConfigProblem) as error:
         viol = ["invalid configuration: " + str(error)]
     if a.json:
         print(json.dumps({"clean": not viol, "profile": a.profile,

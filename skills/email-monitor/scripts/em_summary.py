@@ -11,8 +11,9 @@ Digest sections (Chinese): 待处理 / 等对方回复 / 草稿已备等你点�
 New tasks today / Archived today (count). No bodies, no PII beyond local titles already in the pool.
 
 Usage:
-  python em_summary.py --config <registry.json> [--python PATH] [--db PATH] [--reminder PATH] [--now ISO] [--dry]
---python overrides the configured interpreter for every helper used by this worker.
+  python em_summary.py [--config-dir DIR] [--python PATH] [--db PATH] [--reminder PATH] [--now ISO] [--dry]
+--config-dir selects the private companion (otherwise EMAIL_MONITOR_CONFIG or the sibling
+email-monitor-config); --python and --db override settings /runtime/python and /storage/db.
 Stdlib only.
 """
 import argparse
@@ -31,6 +32,7 @@ import em_pool   # noqa: E402
 import em_alert  # noqa: E402
 import em_actions
 import em_runtime
+import em_config
 import em_watch
 
 try:
@@ -151,9 +153,7 @@ def reconcile_step(step, reminder, db, python=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", required=True)
-    ap.add_argument("--python", help="override runtime.python for all subprocess adapters")
-    ap.add_argument("--db", default=None)
+    em_config.add_arguments(ap, ("python", "db"))
     ap.add_argument("--reminder", default=em_pool.default_reminder_path())
     ap.add_argument("--now", default=None)
     ap.add_argument("--dry", action="store_true")
@@ -164,11 +164,14 @@ def main():
     report = {"status": "failed", "delivery": "not_measured", "reconciliation": "manual"}
     try:
         # The config and storage paths are checked once here and passed down.
-        a.config = str(em_runtime.private_path(a.config))
-        with open(a.config, encoding="utf-8-sig") as handle:
-            cfg = json.load(handle)
-        companion = os.path.dirname(os.path.abspath(a.config))
-        storage = em_runtime.storage_config(cfg, companion, db=a.db)
+        conf = em_config.load(a)
+        cfg, companion = conf.settings, conf.root
+        em_runtime.private_path(companion)
+        storage = em_runtime.storage_config(cfg, companion)
+    except em_config.ConfigProblem as error:
+        report.update(error=type(error).__name__ + ": " + str(error))
+        print(json.dumps(report, ensure_ascii=False))
+        return em_config.EXIT_SCHEDULED
     except Exception as error:
         report.update(error=str(error))
         print(json.dumps(report, ensure_ascii=False))
@@ -209,8 +212,6 @@ def _locked_main(a, report, cfg, companion, storage):
     possible_effect = False
     try:
         runtime = em_runtime.runtime_config(cfg, companion)
-        if a.python:
-            runtime['python'] = em_runtime.resolve_path(a.python, companion)
         if a.dry:
             report.update(status="planned", planned_actions=["assemble", "alert", "mark_done", "arm_next"])
             print(json.dumps(report, ensure_ascii=False))

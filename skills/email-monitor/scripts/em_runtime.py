@@ -13,28 +13,6 @@ import sys
 SOURCE_ROOT = Path(__file__).resolve().parents[3]
 
 
-def _resolved_companion_root():
-    """Use the installed fleet-guards discovery convention for the private repository root."""
-    try:
-        from fleet_guards.runtime import companion_resolver
-    except ImportError as exc:
-        raise ImportError('fleet_guards is not installed; run: pip install -e "$(git config --get fleet.guards)"') from exc
-    return companion_resolver(source_root=SOURCE_ROOT).resolve_companion_root('email-monitor')
-
-
-def companion_dir(explicit=None):
-    """Honor an explicit selection, including a missing path, before shared discovery."""
-    if explicit:
-        return Path(explicit).expanduser().absolute()
-    resolved = _resolved_companion_root()
-    return Path(resolved).absolute() if resolved else None
-
-
-def companion_file(name):
-    root = companion_dir()
-    return str(root / name) if root is not None else None
-
-
 def valid_account_slug(slug):
     """Accept one portable account state filename component."""
     return (isinstance(slug, str) and re.fullmatch(r"[A-Za-z0-9_.@+-]+", slug) is not None
@@ -182,7 +160,7 @@ def reject_model_overrides(**controls):
 
 
 def check_model_settings(cfg):
-    """Reject stale registry settings before credentials, mail or dispatch."""
+    """Reject stale model settings before credentials, mail or dispatch."""
     policy_keys = {'chain', 'providers', 'timeout', 'timeout_sec', 'model', 'reasoning_effort',
                    'codex_model', 'codex_reasoning', 'claude_model', 'fallback'}
     for section in ('classifier', 'topic_labeling', 'quality_review'):

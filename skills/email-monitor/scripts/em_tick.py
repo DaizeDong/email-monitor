@@ -38,6 +38,7 @@ import em_retry            # noqa: E402
 import em_actions
 import em_catchup
 import em_runtime
+import em_config
 # Module import (not `from llmcall import call`): the transport closure below reaches
 # llmcall.call at call time, so tests can monkeypatch em_tick.llmcall.call directly.
 try:
@@ -107,13 +108,6 @@ _DRY = contextvars.ContextVar("email_monitor_dry", default=False)
 _LOG = contextvars.ContextVar("email_monitor_log", default=None)
 
 
-def resolve_config(explicit):
-    """Explicit registry wins; otherwise use the shared companion-root resolver."""
-    if explicit:
-        return os.path.abspath(os.path.expanduser(explicit))
-    return em_runtime.companion_file('registry.json')
-
-
 def log(msg):
     ts = datetime.datetime.now().isoformat(timespec="seconds")
     line = "[%s] %s" % (ts, msg)
@@ -145,12 +139,13 @@ def preflight(reminder, resolve_cred):
     return missing
 
 
-def resolve_app_pw(resolve_cred, cred_path):
-    """Resolve an account's cred_path via the config repo's resolve-cred.ps1. Returns pw, never logs it."""
+def resolve_app_pw(resolve_cred, credential_ref):
+    """Resolve an account's credential_ref through the resolver given by --resolve-cred.
+    Returns the password, never logs it; without a resolver GMAIL_APP_PW supplies it."""
     if not resolve_cred:
         return os.environ.get("GMAIL_APP_PW")  # test path
     p = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                        "-File", resolve_cred, "-CredPath", os.path.expanduser(cred_path)],
+                        "-File", resolve_cred, "-CredPath", os.path.expanduser(credential_ref)],
                        capture_output=True, text=True, encoding="utf-8", **_NOWINDOW)
     if p.returncode != 0:
         raise RuntimeError("resolve-cred failed (rc=%d)" % p.returncode)
@@ -467,7 +462,7 @@ def _plan_record(acct, mailbox, generation, record, verdict, rules, pool_enabled
         plans.append(em_actions.new_action(user, mailbox, generation, record, action, payload))
     if priority in set(rules.get("discord_push_levels", ["URGENT", "ACTION"])):
         alert = {"message": em_alert.build_title(priority, slug, record.get("subject", ""),
-                 summary=verdict.get("summary_zh", ""), account_label=acct.get("display_zh"))}
+                 summary=verdict.get("summary_zh", ""), account_label=acct.get("display_name"))}
         if now is not None and _is_backlog(record, now):
             # Held for the account's consolidated backlog catch-up (em_catchup.deliver_backlog).
             alert.update(backlog=True, held_at=now.isoformat(),
@@ -600,7 +595,7 @@ def process_account(acct, rules, reminder, db, resolve_cred, state_dir, dry, age
         folders = acct.get("monitored_folders", ["INBOX"])
         if not isinstance(folders, list) or not folders or any(not isinstance(f, str) or not f.strip() for f in folders):
             raise ValueError("monitored_folders must be a nonempty list of mailbox names")
-        password = resolve_app_pw(resolve_cred, acct.get("cred_path", ""))
+        password = resolve_app_pw(resolve_cred, acct.get("credential_ref", ""))
         if not password:
             raise ValueError("no app password resolved")
         observed = set(state["observed_messages"])
@@ -850,34 +845,29 @@ def derive_title(priority, label, subject, summary=""):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default=None)
-    ap.add_argument("--python", help="Override the configured interpreter for runtime checks and helpers")
-    ap.add_argument("--rules")
-    ap.add_argument("--db")
+    em_config.add_arguments(ap)
+    ap.add_argument("--rules", help="a rules JSON file to use instead of config/rules.json")
     ap.add_argument("--reminder", default=em_pool.default_reminder_path())
     ap.add_argument("--resolve-cred")
-    ap.add_argument("--state-dir")
     ap.add_argument("--summary", default=os.path.join(HERE, "em_summary.py"))
     ap.add_argument("--dry", action="store_true")
     a = ap.parse_args()
     import machine_role
     machine_role.refuse_on_secondary()  # mail cursors and alerts advance only on the primary
     report = {"results": [], "status": "failed"}
+    try:
+        conf = em_config.load(a)
+    except em_config.ConfigProblem as error:
+        # A scheduled run that cannot load its configuration writes nothing and exits 75.
+        report["error"] = type(error).__name__ + ": " + str(error)
+        print(json.dumps(report, ensure_ascii=False))
+        return em_config.EXIT_SCHEDULED
     dry_token = _DRY.set(a.dry)
     log_token = None
     writer = contextlib.ExitStack()
     try:
-        config_path = resolve_config(a.config)
-        if not config_path or not os.path.isfile(config_path):
-            raise ValueError("no config found; initialize a PRIVATE companion and supply --config")
-        with open(config_path, encoding="utf-8-sig") as handle:
-            cfg = json.load(handle)
-        if not isinstance(cfg, dict) or cfg.get("schema_version", 1) != 1:
-            raise ValueError("registry schema_version must be 1")
-        companion = os.path.dirname(config_path)
+        cfg, companion = conf.settings, conf.root
         runtime = em_runtime.runtime_config(cfg, companion)
-        if a.python is not None:
-            runtime["python"] = em_runtime.resolve_path(a.python, companion)
         runtime["config_dir"] = companion
         agent_cfg = cfg.get("classifier", {})
         topic_enabled = bool((cfg.get("topic_labeling", {}) or {}).get("enabled", False))
@@ -887,8 +877,8 @@ def main():
             raise ValueError("local_only cannot verify a custom summary worker's model transport")
         from em_lint_rules import draft_config
         draft_config(cfg.get("draft"))
-        config_path = str(em_runtime.private_path(config_path))
-        storage = em_runtime.storage_config(cfg, companion, a.state_dir, a.db)
+        em_runtime.private_path(companion)
+        storage = em_runtime.storage_config(cfg, companion)
         if not a.dry:
             # One writer per state directory for the whole run, the summary worker included:
             # a refusal here (em_catchup or another tick holds it) changes nothing.
@@ -902,10 +892,9 @@ def main():
         log_token = _LOG.set(storage["log"])
         if not a.dry:
             log("topic_labeling=%s" % ("enabled" if topic_enabled else "DISABLED"))
-        rules = {}
-        rules_path = a.rules or os.path.join(companion, "rules", "merged.json")
-        if os.path.isfile(rules_path):
-            with open(rules_path, encoding="utf-8-sig") as handle:
+        rules = conf.rules
+        if a.rules:
+            with open(a.rules, encoding="utf-8-sig") as handle:
                 rules = json.load(handle)
         accounts = cfg.get("accounts")
         if not isinstance(accounts, list) or not accounts or any(not isinstance(acct, dict) for acct in accounts):
@@ -929,7 +918,7 @@ def main():
                 report["daily_summary"] = {"status": "planned", "delivery": "not_measured"}
             else:
                 worker = subprocess.run(
-                    [runtime["python"], a.summary, "--config", config_path, "--python", runtime["python"],
+                    [runtime["python"], a.summary, "--config-dir", companion, "--python", runtime["python"],
                      "--reminder", a.reminder, "--db", storage["db"]],
                     capture_output=True, text=True, encoding="utf-8", timeout=180, **_NOWINDOW)
                 try:

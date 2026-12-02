@@ -17,10 +17,9 @@ and delete any stale draft in the same thread, then create.
 
 ## Hard draft rules (the draft is the compliance object)
 
-Select the companion's `registry.json` before drafting. Its `draft.signature` is required and must
-be the final nonempty line; never infer an identity from a message, machine profile or repository.
-The initializer's `Your Name` is an editable placeholder. Set the intended signature in the
-registry and update existing templates to match before drafting.
+Select the companion before drafting. Its settings `/draft/signature` is required (no default) and
+must be the final nonempty line; never infer an identity from a message, machine profile or
+repository. Keep the template assets' signatures in step with it.
 
 Drafting is a review workflow performed by the calling session, not an automatic heartbeat step.
 That session's model transport determines where quoted mail content is processed. The heartbeat's
@@ -35,7 +34,7 @@ length constraints; the signature and no-send rules remain enforced. `em_draft_l
 the finalized draft. Run it before `create_draft`; any violation means the draft needs revision.
 
 ```
-python em_draft_lint.py --config <companion>/registry.json --file <companion>/data/draft.txt --profile dealer --json
+python em_draft_lint.py --config-dir <companion> --file <companion>/data/draft.txt --profile dealer --json
 ```
 
 ## Four profiles (routed by classification; low confidence -> the most conservative, business)
@@ -58,14 +57,11 @@ copula such as `is fast, reliable, and affordable`). It also rejects contraction
 `it is worth noting` / `it is important to note`, and line-opening `that said`, `having said that`
 or `with that said` followed by a comma. The predicate-triple check permits ordinary object lists
 and lists of numbers or multiword noun phrases. Vary sentence length (at least one short
-clause). Templates live in the PRIVATE companion under `templates/<profile>.txt`. The initializer
-fills their signature from the registry it selects and leaves `{name}` and `{body}` for drafting.
-Without `--force`, it preserves existing registry and template bytes, including custom prose;
-it rejects a missing or invalid draft configuration before writing any new templates. Editing
-the registry later does not rewrite existing templates, so keep their signatures in sync.
+clause). Templates are optional assets in the PRIVATE companion under `config/templates/<profile>.txt`,
+written by the owner with `{name}` and `{body}` slots and the signature; nothing rewrites them when
+the signature changes, so keep the two in sync.
 
-Compatibility: the CLI now requires an explicit `--config`; it retains the existing exit codes
-and JSON fields (`clean`, `profile`, `violations`). The Python `lint` API requires `config=` with
-a draft object or registry. Missing or invalid settings raise `ValueError`, while valid settings
-still produce a list of violations. Calls that previously relied on an implicit signature must
-select a configuration.
+The CLI reads settings `/draft` from the companion it resolves and keeps its exit codes and JSON
+fields (`clean`, `profile`, `violations`); an invalid or missing configuration is reported as a
+violation. The Python `lint` API requires `config=` with a draft object. Missing or invalid settings
+raise `ValueError`, while valid settings still produce a list of violations.

@@ -35,13 +35,13 @@ change a rule and its principle together.
 4. **Choose model routing before reading mail.** Default agent classification sends sender, subject
    and up to 12,000 body characters through installed llmcall; its current policy may use external
    providers. Model routing, timeout and fallback are configured in llmcall; obsolete local
-   overrides are rejected (see `reference/configuration.md`). `runtime.local_only=true` requires `classifier.mode="heuristic"` and topic models off;
+   overrides are rejected (see [CONFIG.md](../../CONFIG.md)). `runtime.local_only=true` requires `classifier.mode="heuristic"` and topic models off;
    agent/topic modes fail because llmcall supplies no enforceable local-transport proof. This model
    constraint does not disable IMAP or configured notifications. Discord gets a redacted gist.
    The public repo stores no runtime DATA; keep it versioned in a PRIVATE companion.
-   App passwords live in a credential vault outside the repos (`cv://` reference in cred_path, resolved by the companion's resolve-cred.ps1), never on argv / in logs / in git.
-5. **Drafts are a compliance object.** Signature, language and style come from the private registry draft section.
-   Use `em_draft_lint.py --config <registry.json>`; Chinese and Unicode are allowed by zh/any,
+   App passwords live in a credential vault outside the repos (each account's `credential_ref`, resolved by the companion's resolve-cred.ps1), never on argv / in logs / in git.
+5. **Drafts are a compliance object.** Signature, language and style come from settings `/draft` in the private companion.
+   Use `em_draft_lint.py [--config-dir <companion>]`; Chinese and Unicode are allowed by zh/any,
    en retains ASCII constraints, and no-auto-send checks always apply.
 6. **Heartbeat, not a bare IDLE daemon.** One short OS task per tick (`EmailMonitorTick`); IDLE is an
    optional accelerant only, always backed by the reconciliation heartbeat, because a bare IDLE
@@ -67,7 +67,7 @@ aliases route later mail to the retained obligation; completed obligations remai
 | 5 | Topic-label each new mail (add-only, opt-in) | `reference/topic-labeling.md` | `em_topic.py`, `gmail-imap-label.py` |
 | 6 | Daily summary + deploy the heartbeat | `reference/summary-and-deploy.md` | `em_summary.py`, `em_tick.py` |
 
-A full unattended cycle is `em_tick.py --config <registry.json>` (the OS task runs exactly this).
+A full unattended cycle is `em_tick.py --config-dir <companion>` (the OS task runs exactly this).
 Manual one-shot: `--dry` reads mail and classifies through the selected route, then prints a plan
 without persistent writes or delivery. Preflight failures print JSON and exit nonzero without alerts.
 Delivery is complete only after a matching receipt. Uncertain actions require reconciliation;
@@ -85,12 +85,14 @@ Account topology, classification rules, the VIP/kill lists, draft templates, and
 project vocabulary are all externalized to a PRIVATE `email-monitor-config` Git repo, along
 with versioned runtime state, pending payloads, receipts and logs (Mode B keeps credentials separate
 in a vault). Relative storage paths resolve from that companion; there is no public-tool fallback.
-Load `reference/configuration.md` when initializing, switching, editing or diagnosing that
-configuration. The companion's layout and retention are declared in `storage.contract.json`.
+Every setting is declared in `config.schema.json` at the repository root. Read
+[CONFIG.md](../../CONFIG.md) when initializing, switching, editing, migrating or diagnosing that
+configuration; `scripts/config_cli.py` (`where`, `init`, `set`, `show`, `doctor`, `migrate`) is the
+owner's tool and `scripts/verify_config.py` adds the runtime probes. The companion's layout and
+retention are declared in `storage.contract.json`.
 
-Topic labeling uses the private taxonomy, sender map and allowed-label set
-(`rules/taxonomy.md`, `rules/sender_map.json`, `rules/labels.json`). These are DATA governed by the
-same boundary. The public skill supplies the evidence-gated, add-only method.
+Topic labeling uses the private taxonomy asset, the sender map document and each account's
+`topic_labels`, all in the companion's config directory. They stay in the PRIVATE companion. The public skill supplies the evidence-gated, add-only method.
 
 ## Progressive Loading
 

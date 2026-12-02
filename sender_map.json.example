@@ -1,0 +1,11 @@
+{
+  "by_address": {
+    "billing@example.com": "Work/Billing"
+  },
+  "by_domain": {
+    "example.com": "Work/Billing"
+  },
+  "by_list_id": {
+    "news.example.com": "Life/News"
+  }
+}

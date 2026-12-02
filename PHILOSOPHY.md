@@ -34,8 +34,8 @@ none and has no in-repo fallback. A local process does not mean local model call
 classification puts sender, subject and body text into prompts that installed `llmcall` may route
 to external providers. So the choice is made before mail is read, and `runtime.local_only=true`
 accepts only heuristic classification with topic models off, refusing modes it cannot prove local.
-Discord receives a redacted gist, and app passwords stay in a credential vault behind a `cv://`
-reference, out of git, argv and logs.
+Discord receives a redacted gist, and app passwords stay in a credential vault behind each account's
+`credential_ref`, out of git, argv and logs.
 
 Rejected: a "local" label on a pipeline whose model route nobody checked.
 

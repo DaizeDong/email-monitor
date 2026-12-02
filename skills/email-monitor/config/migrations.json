@@ -1,0 +1,47 @@
+{
+  "transitions": [
+    {
+      "from": 0,
+      "to": 1,
+      "kind": "transform",
+      "module": "0001_from_registry.py",
+      "summary": "Adopt config.schema.json: registry.json becomes config/settings.json, rules/merged.json config/rules.json, rules/sender_map.json config/sender_map.json, rules/labels.json moves into each account's topic_labels and settings /topic_labeling/type_labels, rules/taxonomy.md and templates/*.txt become assets under config/, and rules/sender_learned.json moves to data/. Every dropped key and note is kept in docs/retired-config.json",
+      "legacy_markers": [
+        "registry.json"
+      ],
+      "sources": [
+        "registry.json",
+        "rules/merged.json",
+        "rules/sender_map.json",
+        "rules/labels.json",
+        "rules/taxonomy.md",
+        "templates/business.txt",
+        "templates/dealer.txt",
+        "templates/personal.txt",
+        "templates/support.txt"
+      ],
+      "retire": [
+        "registry.json#/schema_version",
+        "registry.json#/spec",
+        "registry.json#/mode",
+        "registry.json#/machine",
+        "registry.json#/discord/bot",
+        "registry.json#/discord/relay_fallback",
+        "registry.json#/pii_denylist/*",
+        "registry.json#/daily_summary/cron_hook",
+        "registry.json#/daily_summary/tz",
+        "registry.json#/quality_review/sample_per_label",
+        "registry.json#/accounts/*/imap_host",
+        "registry.json#/accounts/*/health_last",
+        "registry.json#/accounts/*/app_pw_rotated",
+        "rules/sender_map.json#/version"
+      ],
+      "data_moves": [
+        {
+          "from": "rules/sender_learned.json",
+          "to": "data/sender_learned.json"
+        }
+      ]
+    }
+  ]
+}

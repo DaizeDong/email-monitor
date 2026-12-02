@@ -128,7 +128,7 @@ def _norm(value):
 
 
 def _account_aliases(ext):
-    """The current registry binds a slug to its address; older ledgers used either form."""
+    """The current settings bind a slug to its address; older ledgers used either form."""
     aliases = {ext.get('x_email_monitor_account')}
     address = ext.get('x_email_monitor_account_user')
     if isinstance(address, str) and address:

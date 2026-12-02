@@ -12,21 +12,32 @@
     "em_runtime.private_path rejects destinations outside a Git worktree, in the source tree or behind filesystem aliases before credential or mail access. Normal and linked Git worktrees are supported. Repository visibility is not checked at runtime."
   ],
   "data_sealed": [
-    "registry.json",
-    "config.json",
-    "rules/merged.json",
     "rules/_personal_layer.json",
     "data/**",
     "state/**",
     "*.state.json",
     "*.db",
-    "*.log"
+    "*.log",
+    "registry.json",
+    "config.json",
+    "config/settings.json",
+    "config/rules.json",
+    "config/sender_map.json",
+    "config/taxonomy.md",
+    "config/templates/**",
+    ".skill-config.json",
+    "rules/**"
   ],
   "_data_sealed_note": [
     "These paths can contain runtime DATA and must not exist in the public source repository.",
     "The seal blocks forced adds as well as ordinary tracked files; gitignore alone is insufficient.",
     "Sealed paths are not public examples and do not require schemas stored beside them."
   ],
-  "fixture": [],
-  "_data_home": "Selected PRIVATE companion; storage defaults are data/state, data/email-monitor.log and data/pool.db beneath it."
+  "fixture": [
+    "settings.json.example",
+    "rules.json.example",
+    "sender_map.json.example"
+  ],
+  "_data_home": "Selected PRIVATE companion; configuration under config/ (config.schema.json), storage defaults data/state, data/email-monitor.log and data/pool.db beneath it.",
+  "_fixture_note": "Synthetic configuration examples written by tools/make_fixtures.py from the examples and defaults in config.schema.json; never edited by hand."
 }

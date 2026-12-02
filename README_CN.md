@@ -1,6 +1,12 @@
 # email-monitor
 
-[![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
+<!-- generated:badges -->
+[![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
+[![Version: v1.1.0](https://img.shields.io/badge/Version-v1.1.0-blue)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Config Schema: v1](https://img.shields.io/badge/Config%20Schema-v1-informational)](CONFIG.md)
+[![Built with: skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet)](https://github.com/DaizeDong/skill-smith)
+<!-- /generated:badges -->
 
 [English](README.md) | 中文
 
@@ -12,7 +18,7 @@ email-monitor 是一个 Claude Code skill，帮你盯着 Gmail 收件箱。它�
 
 ## 安装
 
-用 `/plugin install github:DaizeDong/email-monitor` 安装，Python 需要 3.11 以上。依赖、私有配置仓的建法和第一次试跑，按英文 [README](README.md) 的安装一节做；配置细节见 [configuration](skills/email-monitor/reference/configuration.md)，私有数据怎么初始化、保留和迁移见 [DATA.md](DATA.md)。
+用 `/plugin install github:DaizeDong/email-monitor` 安装，Python 需要 3.11 以上。依赖、私有配置仓的建法和第一次试跑，按英文 [README](README.md) 的安装一节做；每个配置项和初始化、升级步骤见 [CONFIG.md](CONFIG.md)，私有数据怎么初始化、保留和迁移见 [DATA.md](DATA.md)。
 
 ## 不做什么
 

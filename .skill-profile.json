@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "selected": {
     "README_CN.md": {
       "why": "Chinese-facing repo"
@@ -26,10 +27,5 @@
       "until": "a real reporting route is confirmed"
     }
   },
-  "declined": {
-    "CONFIG.md": {
-      "why": "the configuration workflow and schema live in skills/email-monitor/reference/configuration.md, linked from README",
-      "reopen": "users need configuration instructions that do not belong in the skill's own reference"
-    }
-  }
+  "declined": {}
 }

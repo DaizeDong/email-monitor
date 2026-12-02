@@ -11,7 +11,7 @@
       "argv": [
         "%ProgramData%\\miniconda3\\pythonw.exe",
         "${SKILL_ROOT}/skills/email-monitor/scripts/em_tick.py",
-        "--config", "${COMPANION_ROOT}/registry.json",
+        "--config-dir", "${COMPANION_ROOT}",
         "--resolve-cred", "${COMPANION_ROOT}/scripts/resolve-cred.ps1"
       ],
       "cwd": "${SKILL_ROOT}/skills/email-monitor/scripts",
