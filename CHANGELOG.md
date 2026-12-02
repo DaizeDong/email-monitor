@@ -8,7 +8,7 @@ Changes since `91e51d6`; earlier history is in git.
 
 ### Added
 - Opt-in, add-only topic labeling (`topic_labeling.enabled`, off by default): a deterministic sender pre-gate, then a model judgment that must quote verbatim evidence from From or Subject. Labels outside an account's allowed set are dropped, failed verdicts are retried, and each tick logs verdict counts per account.
-- `em_sweep.py` settles the unlabeled backlog one sender at a time and remembers each verdict in `rules/sender_learned.json`, so mail that predates topic labeling, unknown senders and `unsure` leftovers are labeled without a manual pass; `em_filters.py` compiles the sender map to Gmail filter XML; `em_quality_review.py` audits applied labels.
+- `em_backfill.py` applies sender-map labels to mail that predates topic labeling; `em_filters.py` compiles the sender map to Gmail filter XML; `em_quality_review.py` audits applied labels.
 - Durable keyed actions: observation and action completion are separate checkpoints, an action completes only on a matching receipt, and uncertain actions wait for reconciliation instead of being resent.
 - `em_catchup.py` delivers stuck alerts as one consolidated message and requeues never-applied labels.
 - Backlog alerts for mail that was already old when first seen are held and sent as one catch-up message; a tick whose only open work is held alerts exits 0 with status `held`.
@@ -16,7 +16,6 @@ Changes since `91e51d6`; earlier history is in git.
 - System mailboxes can be monitored by special-use token, for example `"\All"`.
 
 ### Changed
-- The daily summary no longer stalls behind a send whose receipt never arrived: after a day the run is dropped and the open summary event starts a fresh one.
 - Noise archiving is opt-in and off by default.
 - Model routing, timeout and fallback belong to installed llmcall. Legacy model keys in the registry and the classifier switches `--chain`, `--timeout`, `--codex-model`, `--codex-reasoning` and `--claude-model` are rejected with a migration error.
 - The companion is found through the fleet-guards resolver (`EMAIL_MONITOR_DATA_DIR`, `EMAIL_MONITOR_CONFIG`, sibling `email-monitor-config`). Runtime state, logs and the pool default to that PRIVATE companion, and write destinations get path-only checks.
@@ -27,7 +26,6 @@ Changes since `91e51d6`; earlier history is in git.
 - The config initializer and doctor live in `skills/email-monitor/scripts/`.
 
 ### Removed
-- `em_backfill.py`; the sweep replaces it.
 - The `EMAIL_MONITOR_CONFIG_DIR` alias, home-directory config discovery, `EMAIL_MONITOR_LABEL_TOOL` and `scripts/register-task.ps1`.
 - The test suite and CI workflows.
 
