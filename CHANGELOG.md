@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [2.0.1] - 2026-12-02
+
+### Changed
+
+- The storage contract declares the companion's Primary-tab filter definitions and their tool, the
+  writer lock and the filter tool's logs, and no longer describes rule source layers as initializer
+  output or settings as overrides only.
+
 ## [2.0.0] - 2026-12-02
 
 ### Changed
