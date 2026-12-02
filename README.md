@@ -2,6 +2,8 @@
 
 Incremental Gmail triage with redacted alerts, optional topic labels and review-only reply drafts.
 
+English | [中文](README_CN.md)
+
 [![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-Skill-orange?style=flat)](https://docs.anthropic.com/en/docs/claude-code)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Built with skill-smith](https://img.shields.io/badge/Built%20with-skill--smith-blueviolet?style=flat)](https://github.com/DaizeDong/skill-smith)
@@ -48,7 +50,8 @@ different project. If your host supplies an approved llmcall wheel, install it w
 
 Then create a PRIVATE companion repository for accounts, rules, templates and runtime state, point
 `EMAIL_MONITOR_CONFIG` at it, and run the initializer and doctor described in
-[configuration](skills/email-monitor/reference/configuration.md). A dry tick plans actions without
+[configuration](skills/email-monitor/reference/configuration.md); [DATA.md](DATA.md) covers keeping,
+moving and restoring the companion. A dry tick plans actions without
 applying them (it still reads and classifies mail through your routing policy):
 
 ```bash
@@ -65,9 +68,13 @@ opt-in `EmailClassificationReview`, for a task registration tool that reads the 
   a controlled mailbox before registering the task.
 - Reply prose comes from the calling session, whose model routing needs its own review.
 
-## Links
+## Documentation
 
-[Changelog](CHANGELOG.md) · [Storage contract](storage.contract.json) · [License](LICENSE) (MIT)
+- [PHILOSOPHY.md](PHILOSOPHY.md)
+- [DATA.md](DATA.md)
+- [ROADMAP.md](ROADMAP.md)
+- [README_CN.md](README_CN.md)
+- [CHANGELOG.md](CHANGELOG.md)
 
 ## Acknowledgements and Citation
 

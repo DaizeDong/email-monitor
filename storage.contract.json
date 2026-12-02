@@ -107,6 +107,19 @@
       }
     },
     {
+      "artifact_id": "sender_learned",
+      "path_pattern": "rules/sender_learned.json",
+      "purpose": "Per-account sender verdicts (label, mixed, none), judged message ids and the idle pause learned by the backlog sweep.",
+      "schema": "skills/email-monitor/scripts/em_sweep.py load_memory and save_memory.",
+      "producer": "skills/email-monitor/scripts/em_sweep.py during the heartbeat.",
+      "consumer_or_final_deliverable": "Topic pre-gate after the hand-written sender map, and the next sweep pass.",
+      "rebuild_or_restore": "Restore from companion history; if lost, later sweep passes relearn verdicts at the cost of repeated model calls.",
+      "retention_rule": {
+        "class": "rebuildable",
+        "rule": "Keep while topic labeling is enabled; remove an entry to have the sweep judge that sender again."
+      }
+    },
+    {
       "artifact_id": "labels",
       "path_pattern": "rules/labels.json",
       "purpose": "Closed per-account label sets and optional type-label selection.",

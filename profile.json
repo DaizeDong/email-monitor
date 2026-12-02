@@ -1,0 +1,35 @@
+{
+  "selected": {
+    "README_CN.md": {
+      "why": "Chinese-facing repo"
+    },
+    "ROADMAP.md": {
+      "why": "committed public work"
+    },
+    "DATA.md": {
+      "why": "users initialize, keep, move and restore the private companion",
+      "watch": [
+        "skills/email-monitor/scripts/em_runtime.py",
+        "skills/email-monitor/scripts/em_sweep.py"
+      ]
+    },
+    "docs/diagrams/": {
+      "why": "README embeds the workflow diagram",
+      "watch": [
+        "skills/email-monitor/scripts/em_tick.py"
+      ]
+    }
+  },
+  "pending": {
+    "SECURITY.md": {
+      "why": "handles Gmail app password references and mail access",
+      "until": "a real reporting route is confirmed"
+    }
+  },
+  "declined": {
+    "CONFIG.md": {
+      "why": "the configuration workflow and schema live in skills/email-monitor/reference/configuration.md, linked from README",
+      "reopen": "users need configuration instructions that do not belong in the skill's own reference"
+    }
+  }
+}
