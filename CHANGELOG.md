@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [2.0.2] - 2026-12-02
+
+### Changed
+
+- README.md has a full Simplified Chinese copy, README_CN.md, and both carry a language switcher;
+  `creator_language` is recorded as zh-CN in `.skill-profile.json`, and the install command and
+  documentation list are rendered for both languages.
+
 ## [2.0.1] - 2026-12-02
 
 ### Changed
