@@ -1,9 +1,7 @@
 {
   "schema_version": 1,
+  "creator_language": "zh-CN",
   "selected": {
-    "README_CN.md": {
-      "why": "Chinese-facing repo"
-    },
     "ROADMAP.md": {
       "why": "committed public work"
     },

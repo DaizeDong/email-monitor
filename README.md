@@ -1,8 +1,10 @@
 # email-monitor
 
-Incremental Gmail triage with redacted alerts, optional topic labels and review-only reply drafts.
+<!-- generated:languages -->
+**English** | [简体中文](README_CN.md)
+<!-- /generated:languages -->
 
-English | [中文](README_CN.md)
+Incremental Gmail triage with redacted alerts, optional topic labels and review-only reply drafts.
 
 <!-- generated:badges -->
 [![Claude Code: Skill](https://img.shields.io/badge/Claude%20Code-Skill-D97757)](https://docs.claude.com/en/docs/claude-code/skills)
@@ -37,9 +39,11 @@ Invoke it with phrases such as "monitor my email", "triage my inbox", "draft a r
 
 ## Install
 
-```
+<!-- generated:install -->
+```text
 /plugin install github:DaizeDong/email-monitor
 ```
+<!-- /generated:install -->
 
 Use Python 3.11 or later, and install dependencies in the interpreter the heartbeat will use:
 
@@ -75,12 +79,12 @@ opt-in `EmailClassificationReview`, for a task registration tool that reads the 
 
 ## Documentation
 
+<!-- generated:docs -->
 - [CONFIG.md](CONFIG.md)
-- [PHILOSOPHY.md](PHILOSOPHY.md)
 - [DATA.md](DATA.md)
+- [PHILOSOPHY.md](PHILOSOPHY.md)
 - [ROADMAP.md](ROADMAP.md)
-- [README_CN.md](README_CN.md)
-- [CHANGELOG.md](CHANGELOG.md)
+<!-- /generated:docs -->
 
 ## Acknowledgements and Citation
 
