@@ -16,7 +16,7 @@ Create an empty PRIVATE repository, clone it, install `requirements.txt` in the 
 heartbeat uses, then:
 
 <!-- generated:config-setup -->
-Discovery: `--config-dir`, then `EMAIL_MONITOR_CONFIG`, then `EMAIL_MONITOR_DATA_DIR` when it ends in `data`, then a proven sibling `email-monitor-config`.
+Discovery: `--config-dir`, then `EMAIL_MONITOR_CONFIG`, then a proven sibling `email-monitor-config`; `EMAIL_MONITOR_DATA_DIR` is retired and refused.
 
 ```bash
 python skills/email-monitor/scripts/config_cli.py init --config-dir <private-clone>
