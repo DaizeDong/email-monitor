@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [3.0.0] - 2026-12-04
+
+### Changed
+
+- The companion follows `layout.json`, one tree with a description on every node, designed from
+  what the skill does: config (settings, rules, sender map, taxonomy, templates and owner hooks),
+  data (one state file per mailbox, the summary and catch-up journals, the sender memory, quality
+  reviews, the review report, the filter export and the default pool) and a machine-local root for
+  the log and the writer lock. Code asks for a node's address; `storage.contract.json` is gone.
+- Config schema 2. `config_cli.py migrate --apply` moves an existing companion: mailbox state to
+  `data/mailboxes/`, `sender_map.json` to `config/sender-map.json`, the credential resolver and the
+  classification review into `config/hooks/`, the sender memory to `data/sender-memory.json`, and
+  owner material the skill never reads (rule source layers, runbooks, operator tools, historical
+  campaigns) to `notes/`. Move the old log into the local root by hand.
+- settings `/storage` keeps only `db`; `state_dir`, `log` and the `--state-dir` flag are removed.
+- The tick, the catch-up and the quality review use the companion's credential-resolver hook when
+  no `--resolve-cred` is given, so the scheduled tick no longer passes it. The review task passes
+  `-SkillRoot` and finds the log through the layout.
+- Account slugs are lowercase letters, digits and `_@+-`, because each names a mailbox state file.
+- `verify_config.py` no longer probes `.gitignore` for secret patterns; the layout generates it.
+
 ## [2.0.2] - 2026-12-02
 
 ### Changed
