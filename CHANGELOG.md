@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here (Keep a Changelog style).
 
+## [3.1.0] - 2026-12-04
+
+### Changed
+
+- settings `/storage/db` defaults to null: the reminder CLI then uses schedule-reminder's own
+  store, so moving that store needs no change here. Set it only to pin another database; the
+  companion's `pool` node serves an install that names `data/pool.db`.
+
 ## [3.0.0] - 2026-12-04
 
 ### Changed
