@@ -7,7 +7,7 @@
   "data": [],
   "_audited": "Public DATA sinks audited: heartbeat state/log, summary state, quality-review JSON, filter XML and pool CLI writes check their destinations once before effects. No source-tree fallback. Model-driven standalone review validates local-only policy before credential or mail access. Public CLI writes require an explicit checked database.",
   "_data_note": [
-    "Heartbeat cursors, action ledgers, pending topic headers, summary ledgers, log and pool database resolve from the selected PRIVATE companion.",
+    "Heartbeat cursors, action ledgers, pending topic headers, summary ledgers and pool database resolve from the selected PRIVATE companion through layout.json; the log is machine-local.",
     "Relative storage paths resolve from the companion, never cwd. Explicit CLI outputs and log destinations get the same path check: outside the public source tree.",
     "em_runtime.private_path rejects destinations outside a Git worktree, in the source tree or behind filesystem aliases before credential or mail access. Normal and linked Git worktrees are supported. Repository visibility is not checked at runtime."
   ],
@@ -23,6 +23,9 @@
     "config/settings.json",
     "config/rules.json",
     "config/sender_map.json",
+    "config/sender-map.json",
+    "config/hooks/**",
+    "notes/**",
     "config/taxonomy.md",
     "config/templates/**",
     ".skill-config.json",
@@ -36,8 +39,8 @@
   "fixture": [
     "settings.json.example",
     "rules.json.example",
-    "sender_map.json.example"
+    "sender-map.json.example"
   ],
-  "_data_home": "Selected PRIVATE companion; configuration under config/ (config.schema.json), storage defaults data/state, data/email-monitor.log and data/pool.db beneath it.",
+  "_data_home": "Selected PRIVATE companion, laid out by layout.json: configuration under config/ (config.schema.json), runtime DATA under data/; the log and writer lock in the machine-local root.",
   "_fixture_note": "Synthetic configuration examples written by tools/make_fixtures.py from the examples and defaults in config.schema.json; never edited by hand."
 }

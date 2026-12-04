@@ -42,6 +42,120 @@
           "to": "data/sender_learned.json"
         }
       ]
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "kind": "transform",
+      "module": "0002_layout_tree.py",
+      "layout": "v2.json",
+      "summary": "Adopt layout.json: mailbox state moves to data/mailboxes/, the summary and catch-up journals to data/summary.json and data/catchup.json, learned sender verdicts to data/sender-memory.json, quality reviews to data/quality-reviews/; the sender map becomes config/sender-map.json and the credential resolver and classification review become hooks under config/hooks/; the log and writer lock move to the machine-local root; rules/, runbooks, operator tools and historical campaigns move to notes/; settings /storage keeps only db",
+      "sources": [
+        "data/state/*.state.json",
+        "data/quality-review/*.json"
+      ],
+      "data_moves": [
+        {
+          "from": "config/sender_map.json",
+          "to": "config/sender-map.json"
+        },
+        {
+          "from": "scripts/resolve-cred.ps1",
+          "to": "config/hooks/resolve-cred.ps1"
+        },
+        {
+          "from": "scripts/classification-review.ps1",
+          "to": "config/hooks/classification-review.ps1"
+        },
+        {
+          "from": "scripts/classification_review.py",
+          "to": "config/hooks/classification-review.py"
+        },
+        {
+          "from": "data/sender_learned.json",
+          "to": "data/sender-memory.json"
+        },
+        {
+          "from": "data/reports/classification-review.txt",
+          "to": "data/classification-review.txt"
+        },
+        {
+          "from": "scripts/capture-app-pw.ps1",
+          "to": "notes/tools/capture-app-pw.ps1"
+        },
+        {
+          "from": "scripts/check_label_names.py",
+          "to": "notes/tools/check_label_names.py"
+        },
+        {
+          "from": "scripts/functional-test.py",
+          "to": "notes/tools/functional-test.py"
+        },
+        {
+          "from": "scripts/gmail-imap-scan.py",
+          "to": "notes/tools/gmail-imap-scan.py"
+        },
+        {
+          "from": "scripts/gmail_filters.py",
+          "to": "notes/tools/gmail_filters.py"
+        },
+        {
+          "from": "rules",
+          "to": "notes/legacy-rules"
+        },
+        {
+          "from": "runbooks",
+          "to": "notes/runbooks"
+        },
+        {
+          "from": "filters-baseline",
+          "to": "notes/filters-baseline"
+        },
+        {
+          "from": "data/gmail-triage",
+          "to": "notes/gmail-triage"
+        },
+        {
+          "from": "data/legacy-self-evolve",
+          "to": "notes/legacy-self-evolve"
+        },
+        {
+          "from": "data/gmail_filters_step1.png",
+          "to": "notes/gmail-filters-howto/step1.png"
+        },
+        {
+          "from": "data/gmail_filters_step2.png",
+          "to": "notes/gmail-filters-howto/step2.png"
+        },
+        {
+          "from": "data/gmail_filters_step3.png",
+          "to": "notes/gmail-filters-howto/step3.png"
+        },
+        {
+          "from": "data/gmail_filters_step4.png",
+          "to": "notes/gmail-filters-howto/step4.png"
+        },
+        {
+          "from": "docs/2026-08-23-pipeline-review",
+          "to": "notes/2026-08-23-pipeline-review"
+        },
+        {
+          "from": "docs/retired-config.json",
+          "to": "notes/retired-config.json"
+        },
+        {
+          "from": "PHILOSOPHY.md",
+          "to": "notes/companion-policy.md"
+        }
+      ],
+      "data_deletes": [
+        "DIRECTORY-LAYOUT.md",
+        "secrets/.gitkeep",
+        "secrets/README.md",
+        "secrets/_accounts.env.template",
+        "state/.gitkeep",
+        "state/SCHEMA.md"
+      ]
     }
   ]
 }

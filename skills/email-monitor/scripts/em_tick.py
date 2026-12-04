@@ -564,7 +564,7 @@ def _dispatch(row, reminder, db, password, python):
                    app_pw=password, idempotency_key=key, python=python)
 
 
-def process_account(acct, rules, reminder, db, resolve_cred, state_dir, dry, agent_cfg=None,
+def process_account(acct, rules, reminder, db, resolve_cred, storage, dry, agent_cfg=None,
                     archive_enabled=False, pool_enabled=True, topic_enabled=False,
                     topic_timeout=None, runtime=None, log_path=None, deadline=None):
     """Plan, checkpoint intent, then dispatch only work with known disposition.
@@ -590,7 +590,7 @@ def process_account(acct, rules, reminder, db, resolve_cred, state_dir, dry, age
         slug = acct.get("slug", user.split("@")[0])
         if not em_runtime.valid_account_slug(slug):
             raise ValueError("invalid account slug")
-        state_path = os.path.join(state_dir, "%s.state.json" % slug)
+        state_path = storage["mailbox"](slug)
         state = em_actions.load_state(em_watch.load_state(state_path), user)
         folders = acct.get("monitored_folders", ["INBOX"])
         if not isinstance(folders, list) or not folders or any(not isinstance(f, str) or not f.strip() for f in folders):
@@ -776,7 +776,7 @@ def process_account(acct, rules, reminder, db, resolve_cred, state_dir, dry, age
         if em_catchup.backlog_rows(state) and (
                 caught_up or em_catchup.backlog_held_since(state, now) >= BACKLOG_FLUSH_AFTER):
             possible_effect = True
-            journal_path = os.path.join(state_dir, em_catchup.JOURNAL)
+            journal_path = storage["catchup"]
             backlog = em_catchup.deliver_backlog(
                 state, state_path, journal_path,
                 lambda text, key: em_alert.send(text, idempotency_key=key, python=runtime.get("python")),
@@ -857,6 +857,7 @@ def main():
     report = {"results": [], "status": "failed"}
     try:
         conf = em_config.load(a)
+        a.resolve_cred = a.resolve_cred or conf.credential_resolver()
     except em_config.ConfigProblem as error:
         # A scheduled run that cannot load its configuration writes nothing and exits 75.
         report["error"] = type(error).__name__ + ": " + str(error)
@@ -880,9 +881,9 @@ def main():
         em_runtime.private_path(companion)
         storage = em_runtime.storage_config(cfg, companion)
         if not a.dry:
-            # One writer per state directory for the whole run, the summary worker included:
+            # One writer for the whole run, the summary worker included:
             # a refusal here (em_catchup or another tick holds it) changes nothing.
-            writer.enter_context(em_runtime.writer_lock(storage["state_dir"], "tick"))
+            writer.enter_context(em_runtime.writer_lock(storage["lock"], "tick"))
         ready, detail = em_runtime.probe_interpreter(runtime["python"])
         if not ready:
             raise ValueError(detail)
@@ -901,7 +902,7 @@ def main():
             raise ValueError("accounts must be a nonempty list")
         pool_enabled = em_pool.available(a.reminder)
         run_accounts(accounts, lambda acct, deadline: process_account(
-            acct, rules, a.reminder, storage["db"], a.resolve_cred, storage["state_dir"],
+            acct, rules, a.reminder, storage["db"], a.resolve_cred, storage,
             a.dry, agent_cfg, archive_enabled=cfg.get("archive", {}).get("enabled") is True,
             pool_enabled=pool_enabled, topic_enabled=topic_enabled,
             runtime=runtime, log_path=storage["log"], deadline=deadline),

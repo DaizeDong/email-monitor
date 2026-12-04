@@ -290,7 +290,6 @@ def judge_sender(sender, frm, subjects, taxonomy, allowed_labels, type_labels, c
 
 
 import json
-import os
 
 import em_config
 
@@ -313,7 +312,8 @@ def load_config(account_slug, log=None, config_dir=None, conf=None):
     sender_map = conf.sender_map
     # What the sweep has learned about this account's senders. The hand-written map always wins.
     try:
-        with open(os.path.join(conf.root, "data", "sender_learned.json"), encoding="utf-8") as fh:
+        import em_sweep
+        with open(em_sweep.memory_path(conf.root), encoding="utf-8") as fh:
             learned = json.load(fh)
         learned = {a: v["label"] for a, v in (((learned.get("accounts") or {}).get(account_slug) or {})
                                               .get("senders") or {}).items()

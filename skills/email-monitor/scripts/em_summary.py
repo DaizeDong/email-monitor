@@ -179,7 +179,7 @@ def main():
     with contextlib.ExitStack() as writer:
         if not a.dry:
             try:
-                _hold_writer(writer, storage["state_dir"])
+                _hold_writer(writer, storage["lock"])
             except em_runtime.WriterBusy as busy:
                 report.update(status="refused", error=str(busy))
                 print(json.dumps(report, ensure_ascii=False))
@@ -191,8 +191,8 @@ def main():
         return _locked_main(a, report, cfg, companion, storage)
 
 
-def _hold_writer(stack, state_dir):
-    """Take the state directory's writer lock, unless the tick that started this worker holds it.
+def _hold_writer(stack, lock):
+    """Take the writer lock, unless the tick that started this worker holds it.
 
     The tick holds the lock for its whole run and starts this worker as its child, which then
     works under the tick's lock. That is accepted only when the lock is really held (taking it
@@ -200,9 +200,9 @@ def _hold_writer(stack, state_dir):
     started by hand takes the lock itself and is refused while any other writer holds it.
     """
     try:
-        stack.enter_context(em_runtime.writer_lock(state_dir, "summary"))
+        stack.enter_context(em_runtime.writer_lock(lock, "summary"))
     except em_runtime.WriterBusy:
-        holder = em_runtime.writer_holder(state_dir) or {}
+        holder = em_runtime.writer_holder(lock) or {}
         if holder.get("role") == "tick" and holder.get("pid") == os.getppid():
             return
         raise
@@ -216,7 +216,7 @@ def _locked_main(a, report, cfg, companion, storage):
             report.update(status="planned", planned_actions=["assemble", "alert", "mark_done", "arm_next"])
             print(json.dumps(report, ensure_ascii=False))
             return 0
-        state_path = os.path.join(storage["state_dir"], "summary.state.json")
+        state_path = storage["summary"]
         state = copy.deepcopy(em_watch.load_state(state_path))
         if not isinstance(state, dict) or any(k.startswith("pending") and v for k, v in state.items()):
             raise ValueError("malformed or legacy pending summary state; migration required")

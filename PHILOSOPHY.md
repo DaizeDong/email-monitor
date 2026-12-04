@@ -53,7 +53,7 @@ Rejected: keyword or full-text labeling, which is cheap and confidently wrong on
 
 Reading a message and finishing what it calls for are separate checkpoints. An action completes
 only on a matching receipt; an uncertain one waits for reconciliation instead of being resent, and
-one writer at a time holds the state directory. See
+one writer at a time holds the writer lock. See
 [delivery state](skills/email-monitor/reference/delivery-state.md) for keys and recovery.
 
 Rejected: retry-on-doubt, which turns one lost receipt into duplicate alerts, labels or tasks.

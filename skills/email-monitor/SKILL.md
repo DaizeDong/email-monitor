@@ -39,7 +39,7 @@ change a rule and its principle together.
    agent/topic modes fail because llmcall supplies no enforceable local-transport proof. This model
    constraint does not disable IMAP or configured notifications. Discord gets a redacted gist.
    The public repo stores no runtime DATA; keep it versioned in a PRIVATE companion.
-   App passwords live in a credential vault outside the repos (each account's `credential_ref`, resolved by the companion's resolve-cred.ps1), never on argv / in logs / in git.
+   App passwords live in a credential vault outside the repos (each account's `credential_ref`, resolved by the companion's credential-resolver hook), never on argv / in logs / in git.
 5. **Drafts are a compliance object.** Signature, language and style come from settings `/draft` in the private companion.
    Use `em_draft_lint.py [--config-dir <companion>]`; Chinese and Unicode are allowed by zh/any,
    en retains ASCII constraints, and no-auto-send checks always apply.
@@ -88,8 +88,8 @@ in a vault). Relative storage paths resolve from that companion; there is no pub
 Every setting is declared in `config.schema.json` at the repository root. Read
 [CONFIG.md](../../CONFIG.md) when initializing, switching, editing, migrating or diagnosing that
 configuration; `scripts/config_cli.py` (`where`, `init`, `set`, `show`, `doctor`, `migrate`) is the
-owner's tool and `scripts/verify_config.py` adds the runtime probes. The companion's layout and
-retention are declared in `storage.contract.json`.
+owner's tool and `scripts/verify_config.py` adds the runtime probes. The companion's layout is the
+tree in `layout.json`: code names a node, the tree decides the path.
 
 Topic labeling uses the private taxonomy asset, the sender map document and each account's
 `topic_labels`, all in the companion's config directory. They stay in the PRIVATE companion. The public skill supplies the evidence-gated, add-only method.

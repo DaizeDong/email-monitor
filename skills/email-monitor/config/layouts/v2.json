@@ -1,0 +1,128 @@
+{
+  "layout_version": 2,
+  "skill": "email-monitor",
+  "companion": {
+    "config": {
+      "nodes": {
+        "settings": {
+          "path": "settings.json",
+          "format": "json",
+          "description": "Mailboxes, classifier, archive, summary, topic labeling, drafting and runtime choices; overrides only, a field left out takes its default."
+        },
+        "rules": {
+          "path": "rules.json",
+          "format": "json",
+          "description": "Deterministic classification rules: VIP and permanent-noise globs, per-sender priorities, alert levels and thresholds."
+        },
+        "sender-map": {
+          "path": "sender-map.json",
+          "format": "json",
+          "description": "Source labels settled by sender address, domain or list identity before any model call; always wins over learned verdicts."
+        },
+        "taxonomy": {
+          "path": "taxonomy.md",
+          "format": "md",
+          "description": "Prose definition of every topic label, the topic judge's only standard; topic labeling stays off while it is absent."
+        },
+        "templates": {
+          "path": "templates",
+          "description": "Reply skeletons, one per drafting profile, with {name} and {body} slots and the draft signature.",
+          "nodes": {
+            "template-business": {"path": "business.txt", "format": "text", "description": "Business correspondence."},
+            "template-dealer": {"path": "dealer.txt", "format": "text", "description": "Sales and negotiation threads."},
+            "template-personal": {"path": "personal.txt", "format": "text", "description": "Personal mail."},
+            "template-support": {"path": "support.txt", "format": "text", "description": "Customer service and vendor tickets."}
+          }
+        },
+        "hooks": {
+          "path": "hooks",
+          "description": "Owner-supplied programs the skill or its tasks run; each finds the companion from its own location.",
+          "nodes": {
+            "credential-resolver": {
+              "path": "resolve-cred.ps1",
+              "format": "text",
+              "description": "Turns an account's credential_ref into its app password on stdout; the tick and the catch-up use it when no --resolve-cred is given."
+            },
+            "review-launcher": {
+              "path": "classification-review.ps1",
+              "format": "text",
+              "description": "Entry of the daily classification review task: runs the review script over the tick log, writes the review report and notifies only on a verdict that needs action."
+            },
+            "review-script": {
+              "path": "classification-review.py",
+              "format": "text",
+              "description": "Reads the tick log and prints the topic labeling verdict; its exit code is the verdict."
+            }
+          }
+        }
+      }
+    },
+    "data": {
+      "nodes": {
+        "mailboxes": {
+          "path": "mailboxes",
+          "entry": "{account}.json",
+          "params": {"account": "[a-z0-9][a-z0-9_@+-]*"},
+          "format": "json",
+          "description": "Watch state of one mailbox: UIDVALIDITY cursors, the seen set, the action ledger with intents and receipts, topic retries and held backlog."
+        },
+        "summary": {
+          "path": "summary.json",
+          "format": "json",
+          "description": "Daily summary runs with their steps and receipts, so a summary is never sent twice."
+        },
+        "catchup": {
+          "path": "catchup.json",
+          "format": "json",
+          "description": "Catch-up journal: backlog alert intents recorded before delivery and the marks applied after it."
+        },
+        "sender-memory": {
+          "path": "sender-memory.json",
+          "format": "json",
+          "description": "Per account, the sweep's remembered verdict for each sender and the message ids already judged; deleting an entry makes the sweep judge that sender again."
+        },
+        "quality-reviews": {
+          "path": "quality-reviews",
+          "entry": "{review}.json",
+          "params": {"review": "[a-z0-9][a-z0-9-]*"},
+          "format": "json",
+          "protect": true,
+          "description": "Findings of each topic labeling quality review, named by date and scope; written with em_quality_review.py --json."
+        },
+        "review-report": {
+          "path": "classification-review.txt",
+          "format": "text",
+          "writer": "importer",
+          "description": "Latest classification review verdict, rewritten by the review hook on every run, clean ones included."
+        },
+        "filter-export": {
+          "path": "filters.xml",
+          "format": "text",
+          "rebuild": "python skills/email-monitor/scripts/em_filters.py --sender-map <companion>/config/sender-map.json --out <companion>/data/filters.xml",
+          "description": "Gmail filter export compiled from the sender map, for import in Gmail by hand."
+        },
+        "pool": {
+          "path": "pool.db",
+          "format": "sqlite",
+          "writer": "importer",
+          "description": "Task pool database, used only when settings name no shared reminder database; written by the reminder CLI, never opened directly."
+        }
+      }
+    },
+    "optional": ["automation", "notes"]
+  },
+  "local": {
+    "nodes": {
+      "log": {
+        "path": "email-monitor.log",
+        "format": "text",
+        "description": "Tick log, appended by every run; the review hook reads it. Losable: the mailbox state, not the log, is the record."
+      },
+      "writer-lock": {
+        "path": "writer.lock",
+        "format": "binary",
+        "description": "Single-writer lock for the mailbox, summary and catch-up state; the operating system releases it when its holder exits."
+      }
+    }
+  }
+}

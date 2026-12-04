@@ -11,25 +11,31 @@
     "sender_map": {"$ref": "#/$defs/sender_map"}
   },
   "x-config": {
-    "schema_version": 1,
+    "schema_version": 2,
     "skill": "email-monitor",
     "discovery": {"env": "EMAIL_MONITOR_CONFIG", "sibling": "email-monitor-config"},
     "documents": {
-      "settings": {"artifact": "config-settings"},
-      "rules": {"artifact": "config-rules"},
-      "sender_map": {"artifact": "config-sender-map"}
+      "settings": {"node": "settings"},
+      "rules": {"node": "rules"},
+      "sender_map": {"node": "sender-map"}
     },
     "assets": {
-      "taxonomy": {"artifact": "config-taxonomy", "format": "text", "required": false,
+      "taxonomy": {"node": "taxonomy", "format": "text", "required": false,
                    "description": "Prose definition of every topic label, given verbatim to the topic judge as its only standard; topic labeling stays off for every account while it is absent."},
-      "template_business": {"artifact": "config-template-business", "format": "text", "required": false,
+      "template_business": {"node": "template-business", "format": "text", "required": false,
                             "description": "Reply skeleton for the business profile, with {name} and {body} slots and the draft signature."},
-      "template_dealer": {"artifact": "config-template-dealer", "format": "text", "required": false,
+      "template_dealer": {"node": "template-dealer", "format": "text", "required": false,
                           "description": "Reply skeleton for the dealer profile (sales and negotiation threads)."},
-      "template_personal": {"artifact": "config-template-personal", "format": "text", "required": false,
+      "template_personal": {"node": "template-personal", "format": "text", "required": false,
                             "description": "Reply skeleton for the personal profile."},
-      "template_support": {"artifact": "config-template-support", "format": "text", "required": false,
-                           "description": "Reply skeleton for the support profile (customer service and vendor tickets)."}
+      "template_support": {"node": "template-support", "format": "text", "required": false,
+                           "description": "Reply skeleton for the support profile (customer service and vendor tickets)."},
+      "credential_resolver": {"node": "credential-resolver", "format": "text", "required": false,
+                              "description": "Program that prints an account's app password for its credential_ref; the tick, the catch-up and the quality review run it when no --resolve-cred is given. Absent: GMAIL_APP_PW supplies the password."},
+      "review_launcher": {"node": "review-launcher", "format": "text", "required": false,
+                          "description": "Entry of the opt-in daily classification review task; it takes -SkillRoot and writes the review report."},
+      "review_script": {"node": "review-script", "format": "text", "required": false,
+                        "description": "The review the launcher runs over the tick log; its exit code is the verdict."}
     },
     "secrets": {
       "gmail_app_password": {
@@ -38,11 +44,11 @@
       }
     },
     "env": {
-      "EMAIL_MONITOR_LOG": {"type": "string", "description": "Log file for a module used outside em_tick.py main(); a tick writes to settings /storage/log."},
+      "EMAIL_MONITOR_LOG": {"type": "string", "description": "Log file for a module used outside em_tick.py main(); a tick writes to the local log node."},
       "EMAIL_MONITOR_NOTIFIER": {"type": "string", "description": "Path of the notifier script that delivers alerts; defaults to ~/.local/notifier.py."},
       "SCHEDULE_RELAY_PY": {"type": "string", "description": "Path of the schedule-reminder relay used when the notifier is absent; defaults to ~/.local/relay.py."},
       "EMAIL_MONITOR_REMINDER_CLI": {"type": "string", "description": "Path of the schedule-reminder CLI that owns the task pool; defaults to the sibling schedule-reminder checkout."},
-      "EMAIL_MONITOR_RESOLVE_CRED": {"type": "string", "description": "Credential resolver for em_quality_review.py when --resolve-cred is not passed."},
+      "EMAIL_MONITOR_RESOLVE_CRED": {"type": "string", "description": "Credential resolver for em_quality_review.py when --resolve-cred is not passed; before the credential_resolver asset."},
       "CLAUDE_MACHINE_ROLE": {"type": "string", "description": "primary or secondary; a secondary machine refuses to run the tick, so mail cursors and alerts advance on one machine only."},
       "CLAUDE_MACHINE_ID": {"type": "string", "description": "Name of this machine in the refusal message on a secondary machine."},
       "GMAIL_QUERY": {"type": "string", "description": "Gmail search query gmail-imap-label.py labels when --query is not passed."}
@@ -54,7 +60,7 @@
     "settings": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Mailboxes, what the tick does with new mail, drafting rules and where the runtime files live.",
+      "description": "Mailboxes, what the tick does with new mail, drafting rules and the task database.",
       "required": ["accounts", "classifier", "archive", "daily_summary", "topic_labeling", "quality_review", "draft",
                    "runtime", "storage"],
       "properties": {
@@ -62,7 +68,7 @@
           "type": "array", "minItems": 1, "x-scope": "per-user",
           "items": {"$ref": "#/$defs/account"},
           "description": "The mailboxes the tick watches, processed in this order with an equal share of the remaining time budget each.",
-          "x-doc": "Each account's slug names its cursor file under the state directory, so renaming a slug starts that mailbox over at its newest message."
+          "x-doc": "Each account's slug names its mailbox state file, so renaming a slug starts that mailbox over at its newest message."
         },
         "classifier": {
           "type": "object", "additionalProperties": false,
@@ -151,16 +157,11 @@
         },
         "storage": {
           "type": "object", "additionalProperties": false,
-          "description": "Where the runtime DATA goes. A relative path resolves inside the companion; every destination must lie in a Git worktree outside this source tree.",
+          "description": "The task database. Every other runtime file has its place in layout.json.",
           "properties": {
-            "state_dir": {"type": "string", "minLength": 1, "default": "data/state", "x-scope": "per-machine",
-                          "x-path": "companion", "x-cli": "--state-dir",
-                          "description": "Directory of the per-account cursors, the action ledgers and the writer lock."},
-            "log": {"type": "string", "minLength": 1, "default": "data/email-monitor.log", "x-scope": "per-machine",
-                    "x-path": "companion", "description": "The tick log."},
             "db": {"type": "string", "minLength": 1, "default": "data/pool.db", "x-scope": "per-machine",
                    "x-cli": "--db",
-                   "description": "The schedule-reminder task database; point it at the shared reminder database when one exists instead of creating a second.",
+                   "description": "The schedule-reminder task database; point it at the shared reminder database when one exists instead of creating a second. The default is the companion's pool node.",
                    "x-doc": "A relative path resolves inside the companion; an absolute path may name another private companion's database, which is reached only through the reminder CLI."}
           }
         }
@@ -170,7 +171,7 @@
       "type": "object", "additionalProperties": false, "required": ["slug", "user", "role"],
       "description": "One Gmail mailbox.",
       "properties": {
-        "slug": {"type": "string", "pattern": "^[A-Za-z0-9_.@+-]+$", "x-scope": "per-user", "examples": ["work"],
+        "slug": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_@+-]*$", "x-scope": "per-user", "examples": ["work"],
                  "description": "Short unique name; it keys the account's cursor, its labels and its learned senders."},
         "user": {"type": "string", "minLength": 3, "x-scope": "per-user", "examples": ["user1@example.com"],
                  "description": "The mailbox address used to log in over IMAP."},

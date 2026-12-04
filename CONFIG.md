@@ -28,11 +28,11 @@ python skills/email-monitor/scripts/config_cli.py doctor
 <!-- /generated:config-setup -->
 
 Add one account per mailbox with `config_cli.py set settings /accounts '<json array>'` or by editing
-`config/settings.json`, write `config/taxonomy.md` and `config/sender_map.json` before turning on
-topic labeling, and write the four reply templates under `config/templates/` if you draft replies.
+`config/settings.json`, write `config/taxonomy.md` and `config/sender-map.json` before turning on
+topic labeling, write the four reply templates under `config/templates/` if you draft replies, and
+put the credential resolver at `config/hooks/resolve-cred.ps1` if your app passwords live in a vault.
 `python skills/email-monitor/scripts/verify_config.py` then adds the runtime probes `doctor` cannot
-make: the interpreter and its llmcall import, the companion's secret ignore rules and every DATA
-destination.
+make: the interpreter and its llmcall import and every DATA destination.
 
 ## Upgrading and Switching
 
@@ -57,12 +57,12 @@ To keep separate configurations, keep separate companions and point `EMAIL_MONIT
   Every proposed label must carry a verbatim evidence span from From or Subject, and a label outside
   the account's set is dropped. The sender map may hold SOURCE labels only; a label listed in
   `type_labels` needs the model to judge each message.
-- **Rules.** `config/rules.json` is maintained by the owner, typically from source layers kept under
-  `rules/` in the companion; the tick reads only the document.
-- **Storage.** Every destination, flag overrides included, must lie inside a Git worktree outside
-  this source tree; parent traversal, Git metadata, alternate streams, links and hard links are
-  refused. Repository visibility is not checked at run time. State and the pool are versioned in the
-  companion; the log is machine-local and ignored.
+- **Rules.** `config/rules.json` is maintained by the owner; the tick reads only the document.
+- **Storage.** Paths come from [layout.json](layout.json); only the task database is a setting.
+  Every companion destination must lie inside a Git worktree outside this source tree; parent
+  traversal, Git metadata, alternate streams, links and hard links are refused. Repository
+  visibility is not checked at run time. State and the pool are versioned in the companion; the log
+  and the writer lock are machine-local.
 
 Readiness covers configuration and runtime probes only. Read
 [delivery-state.md](skills/email-monitor/reference/delivery-state.md) before recovery or rollout.
@@ -74,7 +74,7 @@ Readiness covers configuration and runtime probes only. Read
 |---|---|---|---|
 | `settings` | `config/settings.json` | single | always active |
 | `rules` | `config/rules.json` | single | always active |
-| `sender_map` | `config/sender_map.json` | single | optional |
+| `sender_map` | `config/sender-map.json` | single | optional |
 <!-- /generated:config-documents -->
 
 ## Fields
@@ -118,12 +118,10 @@ Readiness covers configuration and runtime probes only. Read
 | `/runtime` | group | always active | | | The helper interpreter and the model policy. |
 | `/runtime/python` | string | required | per-machine | `--python` | Interpreter that runs the helpers; it must import llmcall, and the tick probes it before reading mail. Path: external. |
 | `/runtime/local_only` | boolean | `false` | shared |  | Refuse every model route; it requires classifier mode heuristic and topic labeling off. |
-| `/storage` | group | always active | | | Where the runtime DATA goes. A relative path resolves inside the companion; every destination must lie in a Git worktree outside this source tree. |
-| `/storage/state_dir` | string | `"data/state"` | per-machine | `--state-dir` | Directory of the per-account cursors, the action ledgers and the writer lock. Path: companion. |
-| `/storage/log` | string | `"data/email-monitor.log"` | per-machine |  | The tick log. Path: companion. |
-| `/storage/db` | string | `"data/pool.db"` | per-machine | `--db` | The schedule-reminder task database; point it at the shared reminder database when one exists instead of creating a second. |
+| `/storage` | group | always active | | | The task database. Every other runtime file has its place in layout.json. |
+| `/storage/db` | string | `"data/pool.db"` | per-machine | `--db` | The schedule-reminder task database; point it at the shared reminder database when one exists instead of creating a second. The default is the companion's pool node. |
 
-- `/accounts`: Each account's slug names its cursor file under the state directory, so renaming a slug starts that mailbox over at its newest message.
+- `/accounts`: Each account's slug names its mailbox state file, so renaming a slug starts that mailbox over at its newest message.
 - `/accounts/*/slug`: Synthetic example: `"work"`.
 - `/accounts/*/user`: Synthetic example: `"user1@example.com"`.
 - `/accounts/*/role`: Synthetic example: `"primary"`.
@@ -174,6 +172,9 @@ Readiness covers configuration and runtime probes only. Read
 | `template_dealer` | `config/templates/dealer.txt` | text | no | Reply skeleton for the dealer profile (sales and negotiation threads). |
 | `template_personal` | `config/templates/personal.txt` | text | no | Reply skeleton for the personal profile. |
 | `template_support` | `config/templates/support.txt` | text | no | Reply skeleton for the support profile (customer service and vendor tickets). |
+| `credential_resolver` | `config/hooks/resolve-cred.ps1` | text | no | Program that prints an account's app password for its credential_ref; the tick, the catch-up and the quality review run it when no --resolve-cred is given. Absent: GMAIL_APP_PW supplies the password. |
+| `review_launcher` | `config/hooks/classification-review.ps1` | text | no | Entry of the opt-in daily classification review task; it takes -SkillRoot and writes the review report. |
+| `review_script` | `config/hooks/classification-review.py` | text | no | The review the launcher runs over the tick log; its exit code is the verdict. |
 <!-- /generated:config-assets -->
 
 ## Secrets
@@ -191,11 +192,11 @@ Resolved only inside a run, first present source first; never printed.
 <!-- generated:config-env -->
 | Variable | Type | Description |
 |---|---|---|
-| `EMAIL_MONITOR_LOG` | string | Log file for a module used outside em_tick.py main(); a tick writes to settings /storage/log. |
+| `EMAIL_MONITOR_LOG` | string | Log file for a module used outside em_tick.py main(); a tick writes to the local log node. |
 | `EMAIL_MONITOR_NOTIFIER` | string | Path of the notifier script that delivers alerts; defaults to ~/.local/notifier.py. |
 | `SCHEDULE_RELAY_PY` | string | Path of the schedule-reminder relay used when the notifier is absent; defaults to ~/.local/relay.py. |
 | `EMAIL_MONITOR_REMINDER_CLI` | string | Path of the schedule-reminder CLI that owns the task pool; defaults to the sibling schedule-reminder checkout. |
-| `EMAIL_MONITOR_RESOLVE_CRED` | string | Credential resolver for em_quality_review.py when --resolve-cred is not passed. |
+| `EMAIL_MONITOR_RESOLVE_CRED` | string | Credential resolver for em_quality_review.py when --resolve-cred is not passed; before the credential_resolver asset. |
 | `CLAUDE_MACHINE_ROLE` | string | primary or secondary; a secondary machine refuses to run the tick, so mail cursors and alerts advance on one machine only. |
 | `CLAUDE_MACHINE_ID` | string | Name of this machine in the refusal message on a secondary machine. |
 | `GMAIL_QUERY` | string | Gmail search query gmail-imap-label.py labels when --query is not passed. |
@@ -205,4 +206,5 @@ Resolved only inside a run, first present source first; never printed.
 
 <!-- generated:config-versions -->
 - Schema 1 (transform): Adopt config.schema.json: registry.json becomes config/settings.json, rules/merged.json config/rules.json, rules/sender_map.json config/sender_map.json, rules/labels.json moves into each account's topic_labels and settings /topic_labeling/type_labels, rules/taxonomy.md and templates/*.txt become assets under config/, and rules/sender_learned.json moves to data/. Every dropped key and note is kept in docs/retired-config.json.
+- Schema 2 (transform): Adopt layout.json: mailbox state moves to data/mailboxes/, the summary and catch-up journals to data/summary.json and data/catchup.json, learned sender verdicts to data/sender-memory.json, quality reviews to data/quality-reviews/; the sender map becomes config/sender-map.json and the credential resolver and classification review become hooks under config/hooks/; the log and writer lock move to the machine-local root; rules/, runbooks, operator tools and historical campaigns move to notes/; settings /storage keeps only db.
 <!-- /generated:config-versions -->

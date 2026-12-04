@@ -20,7 +20,7 @@ carries the operator's evidence, so the next tick dispatches them again. It refu
 
 Neither subcommand archives mail or removes a label.
 
-Both hold the state directory's writer lock (em_runtime.writer_lock, the one the tick holds for
+Both hold the writer lock (em_runtime.writer_lock, the one the tick holds for
 its whole run) and refuse with exit code 3 while a tick holds it. Every row is written by
 re-reading its state file, changing that one row and saving: a whole state copy loaded earlier is
 never written back, so nothing another writer advanced in the meantime is reverted.
@@ -48,7 +48,6 @@ LABEL = {"URGENT": "紧急", "ACTION": "待办", "SUMMARY": "每日汇总", "FYI
          "UNKNOWN": "未知"}
 REQUEUE_REFUSED = {"alert": "alerts are delivered by the `alerts` catch-up, never resent one by one",
                    "pool": "pool rows are reconciled against the pool by every tick"}
-JOURNAL = "catchup.state.json"
 
 
 def level_of(message):
@@ -497,6 +496,8 @@ def _cutoff(value):
 def _load_config(args):
     import em_config
     conf = em_config.load(args)
+    if getattr(args, "cmd", None) == "alerts" and not args.resolve_cred:
+        args.resolve_cred = conf.credential_resolver()
     return conf.settings, em_runtime.storage_config(conf.settings, conf.root)
 
 
@@ -504,7 +505,7 @@ def main(argv=None):
     import em_tick
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     import em_config
-    em_config.add_arguments(ap, ("state_dir",))
+    em_config.add_arguments(ap, ())
     ap.add_argument("--reminder", default=None, help="reminder.py, for daily-summary times (read only)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_alerts = sub.add_parser("alerts")
@@ -522,7 +523,7 @@ def main(argv=None):
     with contextlib.ExitStack() as writer:
         if not (a.cmd == "alerts" and a.dry):
             try:
-                writer.enter_context(em_runtime.writer_lock(storage["state_dir"], "catchup"))
+                writer.enter_context(em_runtime.writer_lock(storage["lock"], "catchup"))
             except em_runtime.WriterBusy as busy:
                 sys.stderr.write("email-monitor catch-up refused: %s\n" % busy)
                 print(json.dumps({"status": "refused", "error": str(busy)}, ensure_ascii=False))
@@ -532,7 +533,7 @@ def main(argv=None):
 
 def _locked_main(a, cfg, storage, em_tick):
     accounts = [acct for acct in cfg.get("accounts", []) if isinstance(acct, dict)]
-    paths = {acct["slug"]: os.path.join(storage["state_dir"], "%s.state.json" % acct["slug"])
+    paths = {acct["slug"]: storage["mailbox"](acct["slug"])
              for acct in accounts if em_runtime.valid_account_slug(acct.get("slug", ""))}
     states = {acct["slug"]: em_actions.load_state(em_watch.load_state(paths[acct["slug"]]), acct["user"])
               for acct in accounts if acct.get("slug") in paths}
@@ -545,8 +546,8 @@ def _locked_main(a, cfg, storage, em_tick):
             report[slug] = requeue_rows(paths[slug], keys, a.action, a.evidence)
         print(json.dumps({"status": "completed", "requeued": report}, ensure_ascii=False))
         return 0
-    summary_path = os.path.join(storage["state_dir"], "summary.state.json")
-    journal_path = os.path.join(storage["state_dir"], JOURNAL)
+    summary_path = storage["summary"]
+    journal_path = storage["catchup"]
     summary_state = em_watch.load_state(summary_path)
     journal = em_watch.load_state(journal_path) if os.path.isfile(journal_path) else None
     users = {acct["user"].strip().lower(): acct for acct in accounts}

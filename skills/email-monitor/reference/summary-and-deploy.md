@@ -29,9 +29,10 @@ The heartbeat's `--dry` does not start a summary worker at all. Neither result p
 
 The task is declared in the repository's `automation/tasks.json` and installed by a registration
 tool that reads that manifest; this repository ships no installer. The declaration runs
-`em_tick.py --config-dir ${COMPANION_ROOT} --resolve-cred ${COMPANION_ROOT}/scripts/resolve-cred.ps1`
+`em_tick.py --config-dir ${COMPANION_ROOT}`
 under `pythonw.exe` from the skill's scripts directory, with `${COMPANION_ROOT}` written as
-`%EMAIL_MONITOR_CONFIG%`, so no machine path is registered. A launcher installed before 2.0.0 that still passes
+`%EMAIL_MONITOR_CONFIG%`, so no machine path is registered. Without `--resolve-cred` the tick uses
+the companion's `credential-resolver` hook (`config/hooks/resolve-cred.ps1`) when it exists. A launcher installed before 2.0.0 that still passes
 `--config <companion>/registry.json` keeps working: the tick takes that file's directory as the
 companion. Run `verify_config.py` against the companion before installing. A tick that cannot load
 its configuration (uninitialized, an older schema stamp, an invalid value) writes nothing and exits
@@ -41,7 +42,7 @@ The task repeats every 5 minutes, with no repetition duration, `IgnoreNew` and b
 enabled; the companion's `automation/tasks.local.json` may change the interval, the enabled state
 or the console category on one machine. The next ordinary tick resumes
 the stored cursor after downtime, subject to the first-run and UIDVALIDITY baseline rules. The task
-setting does not serialize manual invocations; the state directory's writer lock does (see
+setting does not serialize manual invocations; the writer lock does (see
 `delivery-state.md`).
 
 Each tick checks config, draft settings, storage privacy, interpreter imports, the label helper
@@ -59,9 +60,10 @@ configured notifications still use their services. A dry tick still fetches and 
 ## PRIVATE companion and runtime DATA
 
 Use a PRIVATE Git companion for the configuration (`config/`) and real runtime DATA (`data/`).
-The default storage paths `data/state`, `data/email-monitor.log` and `data/pool.db` resolve from
-the selected companion directory, never the working directory. Every write destination, overrides
-included, must resolve inside a Git worktree outside the public source tree; paths inside the source
+Every runtime path comes from [layout.json](../../../layout.json) and resolves from the selected
+companion, never the working directory: mailbox state under `data/mailboxes/`, the journals, the
+sender memory and the default pool under `data/`, and the log and writer lock in the machine-local
+root. Every companion destination must resolve inside a Git worktree outside the public source tree; paths inside the source
 tree or Git metadata are refused with no source-tree fallback. Repository visibility is not checked
 at runtime; commit-time gates enforce the data boundary.
 Keep cursors, action and summary ledgers, unresolved payloads, receipts and logs under version

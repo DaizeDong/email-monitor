@@ -279,8 +279,8 @@ def main(argv=None):
         if llmcall is None or not callable(getattr(llmcall, 'call', None)):
             print('llmcall dependency unavailable; nothing was reviewed.', file=sys.stderr)
             return 5
-        for name in ('taxonomy.md', 'sender_map.json', 'settings.json'):
-            em_runtime.private_path(companion/'config'/name)
+        for name in ('taxonomy', 'credential_resolver'):
+            em_runtime.private_path(conf.cfg.asset(name))
     except (OSError, ValueError, RuntimeError) as exc:
         print('quality review preflight failed: '+str(exc), file=sys.stderr)
         return 1
@@ -293,7 +293,7 @@ def main(argv=None):
     labels = [l.strip() for l in a.labels.split(",")] if a.labels else list(cfg["allowed_labels"])
 
     if not a.resolve_cred:
-        a.resolve_cred = str(companion / 'scripts/resolve-cred.ps1')
+        a.resolve_cred = conf.credential_resolver()
     app_pw = os.environ.get("GMAIL_APP_PW")
     if not app_pw:
         # Same reference and resolver em_tick uses: the account's credential_ref.
@@ -356,7 +356,7 @@ def main(argv=None):
             f["from"] for f in all_findings).most_common() if n > 1]
         if repeat:
             print()
-            print("SENDERS APPEARING MORE THAN ONCE -- check rules/sender_map.json FIRST.")
+            print("SENDERS APPEARING MORE THAN ONCE -- check config/sender-map.json FIRST.")
             print("Fixing an instance without fixing the rule lets the next run recreate it.")
             for s, n in repeat:
                 print("  %-44s %d findings" % (s[:44], n))

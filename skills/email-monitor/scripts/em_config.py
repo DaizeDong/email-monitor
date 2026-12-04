@@ -5,7 +5,7 @@
 
 `load` resolves the companion (--config-dir, EMAIL_MONITOR_CONFIG, an EMAIL_MONITOR_DATA_DIR ending
 in data, the proven sibling email-monitor-config), refuses a stamp from another schema, validates
-the documents against config.schema.json, applies --python, --state-dir and --db, fills defaults
+the documents against config.schema.json, applies --python and --db, fills defaults
 and runs em_config_checks. Nothing falls back to this repository or the home directory.
 """
 import argparse
@@ -15,7 +15,7 @@ import skill_config as sc
 
 ConfigProblem = sc.ConfigProblem
 EXIT_SCHEDULED = sc.EXIT_SCHEDULED
-OVERRIDES = ("python", "state_dir", "db")
+OVERRIDES = ("python", "db")
 
 
 class Loaded:
@@ -36,6 +36,11 @@ class Loaded:
         except FileNotFoundError:
             return None
 
+    def credential_resolver(self):
+        """The companion's credential-resolver hook, or None when the owner supplies none."""
+        path = self.cfg.asset("credential_resolver")
+        return str(path) if path.is_file() else None
+
     def account(self, slug):
         return next((a for a in self.settings["accounts"] if a["slug"] == slug), None)
 
@@ -44,7 +49,7 @@ def add_arguments(ap, overrides=OVERRIDES):
     """--config-dir, the legacy --config, and the declared flags this entry point accepts."""
     ap.add_argument("--config-dir", default=argparse.SUPPRESS, help="the private companion root")
     ap.add_argument("--config", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
-    flags = {"python": "--python", "state_dir": "--state-dir", "db": "--db"}
+    flags = {"python": "--python", "db": "--db"}
     for dest in overrides:
         ap.add_argument(flags[dest], dest=dest, default=argparse.SUPPRESS,
                         help="override settings %s for this run" % {"python": "/runtime/python"}.get(dest, "/storage/" + dest))

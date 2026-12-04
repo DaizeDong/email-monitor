@@ -14,10 +14,9 @@ SOURCE_ROOT = Path(__file__).resolve().parents[3]
 
 
 def valid_account_slug(slug):
-    """Accept one portable account state filename component."""
-    return (isinstance(slug, str) and re.fullmatch(r"[A-Za-z0-9_.@+-]+", slug) is not None
-            and slug not in (".", "..")
-            and re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?", slug, re.I) is None)
+    """Accept one portable account state filename component (the mailboxes node's {account})."""
+    return (isinstance(slug, str) and re.fullmatch(r"[a-z0-9][a-z0-9_@+-]*", slug) is not None
+            and re.fullmatch(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])", slug) is None)
 
 
 def _plain_path(destination):
@@ -63,16 +62,13 @@ def private_path(destination):
     return path
 
 
-# One writer per state directory. Every process that rewrites account or summary state holds this
-# lock for its whole run: the tick, em_catchup, the standalone em_watch CLI and a hand-started
+# One writer for the mailbox, summary and catch-up state. Every process that rewrites them holds the
+# writer-lock node (machine-local) for its whole run: the tick, em_catchup, the standalone em_watch CLI and a hand-started
 # em_summary. The summary worker a tick starts works under the tick's lock instead (it checks the
 # lock is held by the tick that is its parent). The OS releases it when the holder exits, so a crash never leaves it stale. Byte 0
 # is the lock; the holder's role, pid and start time follow it so a refused writer can name it.
-WRITER_LOCK = '.writer.lock'
-
-
 class WriterBusy(RuntimeError):
-    """Another email-monitor writer holds the state directory."""
+    """Another email-monitor writer holds the writer lock."""
 
 
 def _lock_byte(stream, unlock=False):
@@ -85,10 +81,10 @@ def _lock_byte(stream, unlock=False):
         fcntl.flock(stream, fcntl.LOCK_UN if unlock else fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
-def writer_holder(state_dir):
+def writer_holder(lock):
     """What the current holder recorded, or None. Reads past the locked byte, so it never blocks."""
     try:
-        with open(Path(state_dir) / WRITER_LOCK, 'rb') as stream:
+        with open(lock, 'rb') as stream:
             stream.seek(1)
             holder = json.loads(stream.read().decode('utf-8') or 'null')
         return holder if isinstance(holder, dict) else None
@@ -97,11 +93,10 @@ def writer_holder(state_dir):
 
 
 @contextmanager
-def writer_lock(state_dir, role):
-    """Hold the state directory's writer lock, or raise WriterBusy at once (never waits)."""
-    directory = Path(state_dir)
-    directory.mkdir(parents=True, exist_ok=True)
-    path = directory / WRITER_LOCK
+def writer_lock(lock, role):
+    """Hold the writer lock file `lock`, or raise WriterBusy at once (never waits)."""
+    path = Path(lock)
+    path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, 'a+b') as stream:
         stream.seek(0, os.SEEK_END)
         if stream.tell() == 0:
@@ -110,11 +105,11 @@ def writer_lock(state_dir, role):
         try:
             _lock_byte(stream)
         except OSError:
-            holder = writer_holder(directory) or {}
-            raise WriterBusy('another email-monitor writer (%s, pid %s, since %s) holds the state directory '
+            holder = writer_holder(path) or {}
+            raise WriterBusy('another email-monitor writer (%s, pid %s, since %s) holds the writer lock '
                              '%s; run again after it exits' % (
                                  holder.get('role', 'unknown'), holder.get('pid', '?'),
-                                 holder.get('since', '?'), directory)) from None
+                                 holder.get('since', '?'), path)) from None
         try:
             stream.truncate(1)
             stream.write(json.dumps({'role': role, 'pid': os.getpid(), 'since': datetime.datetime.now(
@@ -191,17 +186,40 @@ def check_local_route(runtime, classifier, topic_enabled):
                          'classification with topic_labeling disabled')
 
 
-def storage_config(cfg, companion, state_dir=None, db=None, log=None):
+def layout(companion):
+    """layout.json bound to this companion: code names an address, the tree decides the path."""
+    try:
+        from fleet_guards.runtime import layout as _layout
+    except ImportError as exc:
+        raise RuntimeError('fleet_guards is not importable; install it with: '
+                           'pip install -e "$(git config --get fleet.guards)"') from exc
+    return _layout(source_root=str(SOURCE_ROOT), companion=str(companion))
+
+
+def storage_config(cfg, companion, db=None):
+    """Every runtime path, from the layout. Companion paths are checked once here.
+
+    Keys: layout, db, summary, catchup, sender_memory (companion), log and lock (machine-local),
+    and mailbox(slug) for one account's state file.
+    """
     storage = cfg.get('storage', {})
     if not isinstance(storage, dict):
         raise ValueError('storage must be an object')
-    values = {'state_dir': state_dir or storage.get('state_dir', 'data/state'),
-              'db': db or storage.get('db', 'data/pool.db'),
-              'log': log or storage.get('log', 'data/email-monitor.log')}
-    resolved = {key: resolve_path(value, companion) for key, value in values.items()}
+    lay = layout(companion)
+    db = db or storage.get('db')
+    resolved = {'db': resolve_path(db, companion) if db else str(lay.path('pool')),
+                'summary': str(lay.path('summary')),
+                'catchup': str(lay.path('catchup')),
+                'sender_memory': str(lay.path('sender-memory'))}
     for path in resolved.values():
         private_path(path)
-    return resolved
+
+    def mailbox(slug):
+        if not valid_account_slug(slug):
+            raise ValueError('invalid account slug')
+        return str(private_path(lay.path('mailboxes', account=slug)))
+    return {**resolved, 'layout': lay, 'mailbox': mailbox,
+            'log': str(lay.path('log')), 'lock': str(lay.path('writer-lock'))}
 
 
 def probe_interpreter(python, timeout=10):

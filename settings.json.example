@@ -53,8 +53,6 @@
     "local_only": false
   },
   "storage": {
-    "state_dir": "data/state",
-    "log": "data/email-monitor.log",
     "db": "data/pool.db"
   }
 }

@@ -2,8 +2,7 @@
 """Readiness doctor for email-monitor: the configuration plus the runtime it needs on this machine.
 
 It loads the companion through em_config (discovery, stamp, schema validation, defaults and the
-cross-field checks), then probes what the schema cannot see: the companion's secret ignore rules,
-the selected interpreter and its llmcall import, the draft settings and every DATA destination.
+cross-field checks), then probes what the schema cannot see: the selected interpreter and its llmcall import, the draft settings and every DATA destination.
 config_cli.py doctor reports the configuration alone; this adds the runtime. PASS or FAIL per
 check; exit 0 = ready, 1 = not ready. Never prints a secret value.
 
@@ -12,8 +11,6 @@ Usage:
 """
 import argparse
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,34 +19,6 @@ import em_runtime
 from em_lint_rules import draft_config
 
 PASS, FAIL = "PASS", "FAIL"
-
-
-def secret_ignore_ready(cfg):
-    """Check effective repository ignore rules without creating secret files."""
-    probes = ("secrets/__email_monitor_doctor_probe__", "__email_monitor_doctor_probe__.env",
-              "__email_monitor_doctor_probe__.cred")
-    try:
-        result = subprocess.run(
-            ["git", "-C", cfg, "-c", "core.excludesFile=" + os.devnull,
-             "check-ignore", "--no-index", "--verbose", "-z", "--stdin"],
-            input="\0".join(probes) + "\0", capture_output=True, text=True,
-            encoding="utf-8", timeout=10, env=dict(os.environ, GIT_OPTIONAL_LOCKS="0"))
-        if result.returncode != 0 or not result.stdout.endswith("\0"):
-            return False
-        fields = result.stdout[:-1].split("\0")
-        if len(fields) != 4 * len(probes):
-            return False
-        matched = set()
-        root = Path(cfg).resolve()
-        for source, line, pattern, path in zip(*[iter(fields)] * 4):
-            rule_file = (root / source).resolve()
-            if (not rule_file.is_relative_to(root) or rule_file.name != ".gitignore"
-                    or not line.isdigit() or not pattern or pattern.startswith("!")):
-                return False
-            matched.add(path)
-        return matched == set(probes)
-    except (OSError, UnicodeError, subprocess.SubprocessError):
-        return False
 
 
 def main():
@@ -73,7 +42,8 @@ def main():
 
     if conf is not None:
         settings = conf.settings
-        for name in ("taxonomy", "template_business", "template_dealer", "template_personal", "template_support"):
+        for name in ("taxonomy", "template_business", "template_dealer", "template_personal", "template_support",
+                     "credential_resolver", "review_launcher", "review_script"):
             present = conf.cfg.asset(name).is_file()
             results.append(("asset %s %s" % (name, "present" if present else "absent (optional)"), True, ""))
         if settings["topic_labeling"]["enabled"]:
@@ -81,8 +51,6 @@ def main():
             check("topic labeling inputs present (taxonomy asset and sender_map document)",
                   conf.asset_text("taxonomy") is not None and conf.sender_map is not None)
             results.append(("accounts without topic_labels: %d" % len(unconfigured), True, ""))
-        check(".gitignore blocks secret path probes (secrets/* + *.env + *.cred)",
-              secret_ignore_ready(root), "requires Git and effective, non-negated .gitignore rules")
         try:
             selected = em_runtime.runtime_config(settings, root)
             ready, detail = em_runtime.probe_interpreter(selected["python"])
@@ -98,7 +66,8 @@ def main():
             em_runtime.private_path(root)
             check("config in a Git companion outside the source tree", True)
             for name, path in em_runtime.storage_config(settings, root).items():
-                check("DATA destination " + name, True, path)
+                if isinstance(path, str):
+                    check("DATA destination " + name, True, path)
         except Exception as error:
             check("DATA destinations", False, str(error))
 

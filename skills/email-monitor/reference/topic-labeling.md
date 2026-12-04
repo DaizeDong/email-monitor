@@ -96,7 +96,7 @@ membership separately; a successful STORE response is insufficient.
 
 ## Configuration lives elsewhere
 
-The taxonomy asset `config/taxonomy.md` (the only judgement standard), the `config/sender_map.json`
+The taxonomy asset `config/taxonomy.md` (the only judgement standard), the `config/sender-map.json`
 document and each account's `topic_labels` in `config/settings.json` live only in the PRIVATE
 companion; [CONFIG.md](../../../CONFIG.md) describes every field. Pending topic headers and delivery
 receipts belong in that companion's action state as well. An account with empty `topic_labels`, a
@@ -117,7 +117,7 @@ an `unsure` verdict, a sender it had never met, all mail from before topic label
   by message through `judge`, each message once.
 - **none**: nothing fits. Remembered, so the sender is never asked about again.
 
-Memory is `data/sender_learned.json` in the private companion, per account (the allowed set
+Memory is `data/sender-memory.json` (the `sender-memory` node) in the private companion, per account (the allowed set
 differs by account). `load_config` merges its `label` entries under the hand-written sender map,
 which always wins. A pass asks the model about at most six senders and twelve messages, runs again
 next tick while work remains, and pauses six hours after a pass that found none. It is add-only

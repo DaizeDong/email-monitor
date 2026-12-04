@@ -12,7 +12,7 @@ code 1. `held` means the only open work is backlog alerts still inside their hol
 
 ## Account actions
 
-Each `<storage.state_dir>/<slug>.state.json` has an `actions` mapping. Its keys include
+Each mailbox state file (the `mailboxes` node, `data/mailboxes/<slug>.json`) has an `actions` mapping. Its keys include
 the canonical account address, mailbox, UIDVALIDITY, RFC Message-ID and action.
 Topic-label keys also distinguish the target label. `monitored_folders` chooses the
 mailboxes, with INBOX as the compatible default. Duplicate or reordered fetches reuse
@@ -74,7 +74,7 @@ resent, and a rerun only re-marks members of a completed catch-up. `requeue --ac
 <adapter> --evidence <text>` turns uncertain rows of an idempotent adapter such as
 `topic_label` into `failed` with a `not_applied` receipt so the next tick dispatches
 them again; it refuses `alert` and `pool`. Neither archives mail or removes a label.
-Both take the state directory's writer lock and exit 3 with the holder's role, pid and
+Both take the writer lock and exit 3 with the holder's role, pid and
 start time while a tick holds it. Each member row is written by re-reading its state file,
 changing that one row and saving, so a row another writer advanced is never reverted. A
 daily summary in a catch-up is dated by its run's `scheduled_at` (recorded by the summary
@@ -109,8 +109,8 @@ have sent it) is counted as open work again and reported as `overdue_backlog`, s
 
 State writes are atomic and flushed before dispatch. A failed intent or uncertainty
 checkpoint prevents the effect. A failed completion checkpoint leaves the earlier
-uncertain row authoritative. There is one writer per state directory, enforced by
-`<state_dir>/.writer.lock` (byte 0, released by the OS when the holder exits). A non-dry
+uncertain row authoritative. There is one writer for the mailbox, summary and catch-up state,
+enforced by the machine-local `writer-lock` node (byte 0, released by the OS when the holder exits). A non-dry
 tick holds it for its whole run and fails with `WriterBusy` without touching state when
 another writer holds it; the summary worker the tick starts works under the tick's lock (it
 checks that the lock is held and that its recorded holder is the tick that is its parent).
