@@ -920,7 +920,7 @@ def main():
             else:
                 worker = subprocess.run(
                     [runtime["python"], a.summary, "--config-dir", companion, "--python", runtime["python"],
-                     "--reminder", a.reminder, "--db", storage["db"]],
+                     "--reminder", a.reminder] + (["--db", storage["db"]] if storage["db"] else []),
                     capture_output=True, text=True, encoding="utf-8", timeout=180, **_NOWINDOW)
                 try:
                     summary = json.loads((worker.stdout or "").strip().splitlines()[-1])

@@ -119,7 +119,7 @@ Readiness covers configuration and runtime probes only. Read
 | `/runtime/python` | string | required | per-machine | `--python` | Interpreter that runs the helpers; it must import llmcall, and the tick probes it before reading mail. Path: external. |
 | `/runtime/local_only` | boolean | `false` | shared |  | Refuse every model route; it requires classifier mode heuristic and topic labeling off. |
 | `/storage` | group | always active | | | The task database. Every other runtime file has its place in layout.json. |
-| `/storage/db` | string | `"data/pool.db"` | per-machine | `--db` | The schedule-reminder task database; point it at the shared reminder database when one exists instead of creating a second. The default is the companion's pool node. |
+| `/storage/db` | string or null | `null` | per-machine | `--db` | The task database passed to the reminder CLI as --db. Null lets schedule-reminder use its own store, so a move of that store needs no change here. |
 
 - `/accounts`: Each account's slug names its mailbox state file, so renaming a slug starts that mailbox over at its newest message.
 - `/accounts/*/slug`: Synthetic example: `"work"`.

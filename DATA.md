@@ -79,7 +79,7 @@ Generated from `layout.json`. Code asks for an address; the tree decides the pat
   - `quality-reviews/{review}.json` `quality-reviews`: Findings of each topic labeling quality review, named by date and scope; written with em_quality_review.py --json (protected).
   - `classification-review.txt` `review-report`: Latest classification review verdict, rewritten by the review hook on every run, clean ones included (written by the importer).
   - `filters.xml` `filter-export`: Gmail filter export compiled from the sender map, for import in Gmail by hand (rebuild: `python skills/email-monitor/scripts/em_filters.py --sender-map <companion>/config/sender-map.json --out <companion>/data/filters.xml`).
-  - `pool.db` `pool`: Task pool database, used only when settings name no shared reminder database; written by the reminder CLI, never opened directly (written by the importer).
+  - `pool.db` `pool`: Task pool kept inside this companion, only for an install whose settings /storage/db names data/pool.db; written by the reminder CLI, never opened directly (written by the importer).
 - local, `%LOCALAPPDATA%/skill-local/email-monitor-<id8>/`: losable caches, logs and scratch
   - `email-monitor.log` `log`: Tick log, appended by every run; the review hook reads it. Losable: the mailbox state, not the log, is the record.
   - `writer.lock` `writer-lock`: Single-writer lock for the mailbox, summary and catch-up state; the operating system releases it when its holder exits.

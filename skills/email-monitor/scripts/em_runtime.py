@@ -199,18 +199,20 @@ def layout(companion):
 def storage_config(cfg, companion, db=None):
     """Every runtime path, from the layout. Companion paths are checked once here.
 
-    Keys: layout, db, summary, catchup, sender_memory (companion), log and lock (machine-local),
-    and mailbox(slug) for one account's state file.
+    Keys: layout, summary, catchup, sender_memory (companion), log and lock (machine-local),
+    mailbox(slug) for one account's state file, and db: settings /storage/db, or None to let the
+    reminder CLI use its own store.
     """
     storage = cfg.get('storage', {})
     if not isinstance(storage, dict):
         raise ValueError('storage must be an object')
     lay = layout(companion)
     db = db or storage.get('db')
-    resolved = {'db': resolve_path(db, companion) if db else str(lay.path('pool')),
-                'summary': str(lay.path('summary')),
+    resolved = {'summary': str(lay.path('summary')),
                 'catchup': str(lay.path('catchup')),
                 'sender_memory': str(lay.path('sender-memory'))}
+    if db:
+        resolved['db'] = resolve_path(db, companion)
     for path in resolved.values():
         private_path(path)
 
@@ -218,7 +220,7 @@ def storage_config(cfg, companion, db=None):
         if not valid_account_slug(slug):
             raise ValueError('invalid account slug')
         return str(private_path(lay.path('mailboxes', account=slug)))
-    return {**resolved, 'layout': lay, 'mailbox': mailbox,
+    return {'db': None, **resolved, 'layout': lay, 'mailbox': mailbox,
             'log': str(lay.path('log')), 'lock': str(lay.path('writer-lock'))}
 
 

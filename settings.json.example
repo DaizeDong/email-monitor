@@ -53,6 +53,6 @@
     "local_only": false
   },
   "storage": {
-    "db": "data/pool.db"
+    "db": null
   }
 }

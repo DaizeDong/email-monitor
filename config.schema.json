@@ -159,9 +159,9 @@
           "type": "object", "additionalProperties": false,
           "description": "The task database. Every other runtime file has its place in layout.json.",
           "properties": {
-            "db": {"type": "string", "minLength": 1, "default": "data/pool.db", "x-scope": "per-machine",
+            "db": {"type": ["string", "null"], "minLength": 1, "default": null, "x-scope": "per-machine",
                    "x-cli": "--db",
-                   "description": "The schedule-reminder task database; point it at the shared reminder database when one exists instead of creating a second. The default is the companion's pool node.",
+                   "description": "The task database passed to the reminder CLI as --db. Null lets schedule-reminder use its own store, so a move of that store needs no change here.",
                    "x-doc": "A relative path resolves inside the companion; an absolute path may name another private companion's database, which is reached only through the reminder CLI."}
           }
         }
